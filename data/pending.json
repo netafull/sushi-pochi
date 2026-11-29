@@ -1,4 +1,10 @@
 {
+ "_health": {
+  "sushiro": {
+   "days": 1,
+   "last_date": "2026-11-30"
+  }
+ },
  "hamazushi": {},
  "kappasushi": {},
  "kurasushi": {
