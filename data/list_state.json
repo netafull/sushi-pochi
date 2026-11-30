@@ -1,23 +1,23 @@
 {
  "hamazushi": {
-  "checked_at": "2026-11-30",
+  "checked_at": "2026-12-01",
   "count": 34
  },
  "kappasushi": {
-  "checked_at": "2026-11-30",
+  "checked_at": "2026-12-01",
   "count": 28
  },
  "kurasushi": {
-  "checked_at": "2026-11-30",
-  "count": 53
+  "checked_at": "2026-12-01",
+  "count": 52
  },
  "sushiro": {
   "checked_at": "2026-11-29",
   "count": 25,
   "low": {
    "count": 11,
-   "date": "2026-11-30",
-   "days": 1
+   "date": "2026-12-01",
+   "days": 2
   }
  }
 }
