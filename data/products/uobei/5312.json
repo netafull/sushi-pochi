@@ -1,0 +1,92 @@
+{
+ "chain": "uobei",
+ "product_id": "5312",
+ "name": "広島県産牡蠣フライ",
+ "category": "サイドメニュー",
+ "price": 264,
+ "price_max": null,
+ "price_note": "通常店舗の税込価格です。店舗タイプ（都心型・超都心型）により価格が異なります",
+ "price_variants": [
+  {
+   "label": "通常",
+   "price": 264
+  },
+  {
+   "label": "都心型店舗",
+   "price": 275
+  },
+  {
+   "label": "超都心型店舗",
+   "price": 297
+  }
+ ],
+ "launch_date": "2026-11-24",
+ "launch_date_source": "official_json",
+ "news_title": null,
+ "news_url": null,
+ "news_date": null,
+ "listed_at": null,
+ "planned_end_text": "2026-12-17まで",
+ "nutrition": {
+  "kcal": 209.0
+ },
+ "nutrition_variants": null,
+ "nutrition_note": "公式サイトで公表されているのはカロリー(kcal)のみです",
+ "nutrition_source": {
+  "label": "魚べい メニュー",
+  "url": "https://www.uobei.info/menu/"
+ },
+ "allergens": {
+  "contains": [
+   "卵",
+   "乳・乳製品",
+   "小麦",
+   "大豆",
+   "りんご",
+   "ゼラチン"
+  ],
+  "partial": [
+   {
+    "name": "オレンジ",
+    "mark": "△"
+   },
+   {
+    "name": "ごま",
+    "mark": "△"
+   }
+  ],
+  "partial_meaning": "工場の製造ラインで共有・接触があります"
+ },
+ "allergen_source": {
+  "url": "https://files.genki-gdc.co.jp/v=1795480667/files/user/%E3%80%90%E6%8F%90%E5%87%BA%E7%94%A8%E3%80%91GU_%E3%83%95%E3%82%A7%E3%82%A2%E3%82%AB%E3%83%AD%E3%83%AA%E3%83%BC%E3%83%BB%E3%82%A2%E3%83%AC%E3%83%AB%E3%82%B2%E3%83%B3%E3%83%BB%E5%8E%9F%E7%94%A3%E5%9C%B0%E3%80%902026%E5%86%AC%E3%83%95%E3%82%A7%E3%82%A2%E3%80%91_20261120.pdf",
+  "label": "魚べい カロリー・アレルゲン・原産地一覧表・フェア（公式PDF）",
+  "version": "2026-11-24",
+  "version_text": "2026年11月24日現在",
+  "fetched_at": "2026-12-04T07:11:29+09:00"
+ },
+ "allergen_note": null,
+ "limited_kind": "フェア商品",
+ "stores_note": null,
+ "official_url": "https://www.uobei.info/menu/",
+ "first_seen_at": "2026-12-04T07:11:13+09:00",
+ "last_seen_at": "2026-12-04",
+ "status": "on_sale",
+ "ended_observed_at": null,
+ "missed_runs": 0,
+ "price_history": [
+  {
+   "date": "2026-12-04",
+   "price": 264
+  }
+ ],
+ "launch_search_runs": 0,
+ "period": {
+  "start": "2026-11-24",
+  "end": "2026-12-17",
+  "sellout": false,
+  "quantity": null
+ },
+ "source_list": [
+  "uobei.info/menu/"
+ ]
+}
