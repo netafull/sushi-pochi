@@ -10,8 +10,9 @@ CHAINS = {
     "hamazushi": {"partial": "△", "updated": "更新日 2026/10/14"},
     "kurasushi": {"partial": "▲", "updated": "2026年10月30日現在"},
     "kappasushi": {"partial": None, "updated": "商品開発部門確認日 : 2026/7/27"},
+    "uobei": {"partial": "△", "updated": "2026/11/24 現在"},
 }
-N = {"sushiro": 170, "hamazushi": 220, "kurasushi": 100, "kappasushi": 170}
+N = {"sushiro": 170, "hamazushi": 220, "kurasushi": 100, "kappasushi": 170, "uobei": 170}
 
 
 def build(chain, **kw):
@@ -21,7 +22,7 @@ def build(chain, **kw):
 
 
 class TestParse(unittest.TestCase):
-    def test_all_four_layouts_parse_and_validate(self):
+    def test_all_layouts_parse_and_validate(self):
         for chain in CHAINS:
             with self.subTest(chain=chain):
                 pages, rows = build(chain)

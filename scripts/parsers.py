@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""スシロー・くら寿司・はま寿司・かっぱ寿司の公式データのパーサ。
+"""スシロー・くら寿司・はま寿司・かっぱ寿司・魚べいの公式データのパーサ。
 
 ネットワークには触らない純粋関数だけを置く(合成フィクスチャでテストする)。
 公式のHTML/JSONの構造が変わったら、まずここが壊れる。壊れ方は2通りに分ける:
@@ -7,7 +7,7 @@
     「構造変更の疑い」として list_failed 扱いにし、終了判定をしない。
   ・構造は正しいが該当の商品が0件 -> 空のリストを返す。
 
-規約: 4社とも複製・転載を禁じているため、ここで取り出すのは事実(商品名・価格・日付・カロリー・
+規約: 各社とも複製・転載を禁じているため、ここで取り出すのは事実(商品名・価格・日付・カロリー・
 アレルゲン)だけ。説明文・画像(のURL)は、読み取りもしない。
 (くら寿司のフェア判定だけは、画像ファイル名を「判定の手がかりとして」読むが、値は返さない。)
 """
@@ -21,6 +21,7 @@ import html as html_lib
 import json
 import re
 import unicodedata
+import urllib.parse
 
 # ---------------------------------------------------------------------------
 # 共通
@@ -559,3 +560,89 @@ def parse_kappa(menu_text: str, category_text: str, category_name: str = KAPPA_L
             "stores_note": "／".join(store_bits)[:100] or None,
         })
     return {"items": items, "n_products": len(products)}
+
+
+# ---------------------------------------------------------------------------
+# 魚べい (www.uobei.info / api.uobei.info)
+# ---------------------------------------------------------------------------
+
+UOBEI_BASE = "https://www.uobei.info"
+UOBEI_API_BASE = "https://api.uobei.info"
+UOBEI_FAIR_CATEGORY = "フェア商品"
+UOBEI_FAR_DAYS = 365  # 終了日がこれより先なら「終了予定なし」扱い(かっぱ寿司と同じ考え方)
+
+
+def _uobei_price(v) -> int | None:
+    """APIの価格(文字列)。0や空は「その店舗タイプの価格は無い」ので None。"""
+    n = _kappa_int(v)
+    return n if n else None
+
+
+def _uobei_flag(v) -> bool:
+    """ブランドフラグ {"key":"1","label":"あり"} かどうか。対象外は {} で返る。"""
+    return isinstance(v, dict) and str(v.get("key")) == "1"
+
+
+def parse_uobei_menu(menu_text: str) -> dict:
+    """公式API /rcms-api/4/menu の応答 -> {"items":[...], "n_products"}。
+
+    グループ共通の全商品が返るので、魚べい(brand_uobei)のうち「フェア商品」を返す。
+    フェアの判定は2条件: カテゴリ(contents_type_nm)が「フェア商品」、または備考(note)に
+    「【フェア商品】」と明記されている(通常カテゴリのままフェア扱いの品が混ざるため)。
+    終了済み・販売前の品も含めて返す(終わったかどうかは呼び出し側が start_date / end_date で決める)。
+    品目: {"id","name","price","price_city","price_super","kcal","start_date","end_date",
+           "category","takeout_ng","stores_note"}
+      price = 通常店舗の税込。price_city / price_super は都心型・超都心型店舗の税込(無い品は None)。
+    構造が想定と違えば ValueError。説明文・画像のキー(note の商品説明的な部分・icon 等)は読み取らない。
+    """
+    data = json.loads(menu_text)
+    lst = data.get("list") if isinstance(data, dict) else None
+    if not isinstance(lst, list):
+        raise ValueError("menu API の構造が想定と違います(list がありません)")
+    items = []
+    for p in lst:
+        if not isinstance(p, dict) or p.get("topics_id") is None or "subject" not in p:
+            raise ValueError("menu API の商品に topics_id / subject がありません")
+        if not _uobei_flag(p.get("brand_uobei")):
+            continue
+        note = unicodedata.normalize("NFKC", p.get("note") or "")
+        cat = clean_text(p.get("contents_type_nm"))
+        if cat != UOBEI_FAIR_CATEGORY and "【フェア商品】" not in note:
+            continue
+        name = clean_text(p.get("subject"))
+        if not name:
+            continue
+        cal = to_float(p.get("calorie"))
+        bits = []
+        if "一部店舗では販売しておりません" in note:
+            bits.append("一部店舗では販売していません")
+        for marker, label in (("【北海道限定】", "北海道限定"), ("【関西限定】", "関西限定")):
+            if marker in note:
+                bits.append(label)
+        takeout = p.get("takeout") if isinstance(p.get("takeout"), dict) else {}
+        items.append({
+            "id": str(p["topics_id"]), "name": name,
+            "price": _uobei_price(p.get("price")),
+            "price_city": _uobei_price(p.get("city_center_type_store_price")),
+            "price_super": _uobei_price(p.get("super_city_center_type_store_price")),
+            "kcal": cal,
+            "start_date": _kappa_date(p.get("start_date")), "end_date": _kappa_date(p.get("end_date")),
+            "category": cat if cat != UOBEI_FAIR_CATEGORY else None,
+            "takeout_ng": str(takeout.get("key")) == "2",
+            "stores_note": "／".join(bits) or None,
+        })
+    return {"items": items, "n_products": len(lst)}
+
+
+def parse_genki_safety_pdf_url(html: str) -> str | None:
+    """Genki Global Dining Concepts の「安心・安全の取り組み」ページ -> フェア版PDFのURL。
+
+    アレルゲンPDFは季節ごとにファイル名(日付部分)が変わるので、案内ページから現在のリンクを引く。
+    href は日本語がパーセントエンコードされているため、デコードしてから「フェア」で判定し、
+    取得には元の(エンコードされた)URLを返す。定番版は対象外(記録するのはフェア商品だけ)。
+    """
+    for m in re.finditer(r'href="([^"]+\.pdf)"', html or ""):
+        url = m.group(1)
+        if "フェア" in urllib.parse.unquote(url):
+            return url
+    return None

@@ -32,7 +32,7 @@ class FakeSite:
     def set(self, url: str, resp) -> None:
         self.routes[url] = resp
 
-    def __call__(self, chain: str, url: str) -> str:
+    def __call__(self, chain: str, url: str, headers: dict | None = None) -> str:
         self.calls.append(url)
         if any(h in url for h in self.blocked_hosts):
             raise BlockedError(f"HTTP 403: {url}")

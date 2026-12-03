@@ -36,13 +36,14 @@ def _looks_like_challenge(body: bytes) -> bool:
     )
 
 
-def fetch(url: str, user_agent: str, retries: int = 1) -> str:
+def fetch(url: str, user_agent: str, retries: int = 1, headers: dict | None = None) -> str:
     """1回リクエストし、失敗したら retries 回までやり直す(合計 retries+1 回)。
 
     403 やチャレンジページはリトライしても無駄なので即座に BlockedError で
     知らせる(UA偽装などの回避策はここでは実装しない。判断は運営者)。
+    headers は、公式APIが要求する公開トークンなど、追加のヘッダー用(魚べい)。
     """
-    req = urllib.request.Request(url, headers={"User-Agent": user_agent})
+    req = urllib.request.Request(url, headers={"User-Agent": user_agent, **(headers or {})})
     last_err: Exception | None = None
     for attempt in range(retries + 1):
         try:

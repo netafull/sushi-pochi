@@ -471,5 +471,87 @@ class TestTests(unittest.TestCase):
         self.assertEqual(before, after)
 
 
+
+def uobei_site(products):
+    return FakeSite({S.UOBEI_MENU_API: S.uobei_menu_json(products)})
+
+
+class TestUobei(unittest.TestCase):
+    def products(self):
+        return [
+            S.uobei_product(201, "テストずわい", price=110, city=110, super_=121, cal="38"),
+            S.uobei_product(202, "テストびん長", price=165, city=176, super_=198, cal="43",
+                            end="2026-12-10", cat="握り",
+                            note="【フェア商品】※一部店舗では販売しておりません。", takeout="2"),
+            S.uobei_product(203, "テスト終了済み", start="2026-09-01", end="2026-09-30"),
+            S.uobei_product(204, "テスト長期フェア", start="2026-11-24", end="2028-01-12"),
+            S.uobei_product(205, "テスト販売前", start="2026-12-20", end="2027-01-11"),
+            S.uobei_product(206, "テスト定番にぎり", cat="握り"),
+            S.uobei_product(207, "テスト他ブランド", brand=False),
+        ]
+
+    def test_records_open_items_only(self):
+        with TempData():
+            _, st = run_chain(crawl.crawl_uobei, uobei_site(self.products()), "2026-12-03")
+            self.assertEqual(sorted(p["product_id"] for p in crawl.load_chain_products("uobei")),
+                             ["201", "202", "204"])
+            p = prod("uobei", "201")
+            self.assertEqual(p["launch_date"], "2026-11-24")
+            self.assertEqual(p["launch_date_source"], "official_json")
+            self.assertEqual(p["planned_end_text"], "2026-12-17まで")
+            self.assertEqual(p["price"], 110)
+            self.assertEqual(p["price_variants"], [{"label": "通常", "price": 110},
+                                                   {"label": "都心型店舗", "price": 110},
+                                                   {"label": "超都心型店舗", "price": 121}])
+            self.assertEqual(p["nutrition"], {"kcal": 38.0})
+            self.assertEqual(p["limited_kind"], "フェア商品")
+            q = prod("uobei", "202")
+            self.assertEqual(q["category"], "握り")
+            self.assertEqual(q["stores_note"], "お持ち帰り対象外／一部店舗では販売していません")
+
+    def test_far_end_date_means_no_planned_end(self):
+        with TempData():
+            run_chain(crawl.crawl_uobei, uobei_site(self.products()), "2026-12-03")
+            self.assertIsNone(prod("uobei", "204")["planned_end_text"])
+            self.assertIsNone(prod("uobei", "204")["period"]["end"])
+
+    def test_item_starts_when_start_date_arrives(self):
+        with TempData():
+            site = uobei_site(self.products())
+            run_chain(crawl.crawl_uobei, site, "2026-12-03")
+            self.assertIsNone(prod("uobei", "205"))
+            run_chain(crawl.crawl_uobei, site, "2026-12-20")
+            self.assertEqual(prod("uobei", "205")["launch_date"], "2026-12-20")
+
+    def test_recorded_item_ends_on_the_official_end_date(self):
+        with TempData():
+            site = uobei_site(self.products())
+            run_chain(crawl.crawl_uobei, site, "2026-12-03")
+            # 公式の終了日(2026-12-10)を過ぎた。APIにはまだ載っている
+            _, st = run_chain(crawl.crawl_uobei, site, "2026-12-11")
+            p = prod("uobei", "202")
+            self.assertEqual((p["status"], p["ended_observed_at"], p["ended_basis"]),
+                             ("ended", "2026-12-10", "official_close_date"))
+            self.assertEqual(st["uobei"]["ended"], 1)
+            _, st = run_chain(crawl.crawl_uobei, site, "2026-12-12")
+            self.assertEqual(st["uobei"].get("ended", 0), 0)
+            self.assertNotIn("relaunches", prod("uobei", "202"))
+
+    def test_structure_change_is_list_failed_and_ends_nothing(self):
+        with TempData():
+            run_chain(crawl.crawl_uobei, uobei_site(self.products()), "2026-12-03")
+            bad = FakeSite({S.UOBEI_MENU_API: "{not json"})
+            _, st = run_chain(crawl.crawl_uobei, bad, "2026-12-04")
+            self.assertFalse(st["uobei"]["list_ok"])
+            self.assertTrue(all(p["status"] == "on_sale" for p in crawl.load_chain_products("uobei")))
+
+    def test_blocked_stops_the_chain(self):
+        with TempData():
+            site = uobei_site(self.products())
+            site.blocked_hosts.add("api.uobei.info")
+            _, st = run_chain(crawl.crawl_uobei, site, "2026-12-03")
+            self.assertTrue(st["uobei"]["blocked"])
+            self.assertEqual(crawl.load_chain_products("uobei"), [])
+
 if __name__ == "__main__":
     unittest.main()

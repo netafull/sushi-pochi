@@ -1,8 +1,8 @@
 {
  "top_title": "回転寿司ポチ｜期間限定ネタのカロリー・価格アーカイブ",
  "site_title": "回転寿司ポチ",
- "site_tagline": "スシロー・くら寿司・はま寿司・かっぱ寿司の期間限定ネタを記録して残す",
- "site_description": "スシロー・くら寿司・はま寿司・かっぱ寿司の期間限定ネタ・フェア商品を毎日記録し、販売が終わって公式サイトから消えても、価格・カロリー・アレルゲン・販売期間を後から引けるアーカイブにしています（価格は店舗により異なります）",
+ "site_tagline": "スシロー・くら寿司・はま寿司・かっぱ寿司・魚べいの期間限定ネタを記録して残す",
+ "site_description": "スシロー・くら寿司・はま寿司・かっぱ寿司・魚べいの期間限定ネタ・フェア商品を毎日記録し、販売が終わって公式サイトから消えても、価格・カロリー・アレルゲン・販売期間を後から引けるアーカイブにしています（価格は店舗により異なります）",
  "site_url": "https://sushi.netaful.jp/",
  "site_accent": "#1E3A5F",
  "ga_measurement_id": "G-HYQX6GB6V3",
@@ -36,6 +36,13 @@
    "base_url": "https://www.kappasushi.jp",
    "color": "#00A040",
    "color_dark": "#4CC27A"
+  },
+  {
+   "slug": "uobei",
+   "name": "魚べい",
+   "base_url": "https://www.uobei.info",
+   "color": "#004B93",
+   "color_dark": "#7FB2E5"
   }
  ],
  "chain_official": {
@@ -58,6 +65,11 @@
    "source": "かっぱ寿司公式サイト",
    "url": "https://www.kappasushi.jp/",
    "menu_url": "https://www.kappasushi.jp/menu2"
+  },
+  "uobei": {
+   "source": "魚べい公式サイト",
+   "url": "https://www.uobei.info/",
+   "menu_url": "https://www.uobei.info/menu/"
   }
  },
  "user_agent": "SushiPochi/1.0 (+https://sushi.netaful.jp/)",
@@ -65,13 +77,15 @@
   "sushiro": 2,
   "kurasushi": 2,
   "hamazushi": 2,
-  "kappasushi": 2
+  "kappasushi": 2,
+  "uobei": 2
  },
  "max_requests_per_run": {
   "sushiro": 20,
   "kurasushi": 20,
   "hamazushi": 25,
-  "kappasushi": 20
+  "kappasushi": 20,
+  "uobei": 20
  },
  "recheck_days": 7,
  "recheck_max_per_run": 6,
@@ -81,7 +95,8 @@
   "sushiro": 8,
   "kurasushi": 25,
   "hamazushi": 15,
-  "kappasushi": 12
+  "kappasushi": 12,
+  "uobei": 15
  },
  "sushiro": {
   "s_id": 434,
@@ -108,19 +123,30 @@
    "key": "kappasushi",
    "url": "https://www.kappasushi.jp/master_data/pdf/info_allergen.pdf",
    "label": "かっぱ寿司 メニュー別アレルゲン情報（公式PDF）"
+  },
+  "uobei": {
+   "key": "uobei",
+   "page": "https://www.genki-gdc.co.jp/sustainability/safety/",
+   "discover": true,
+   "label": "魚べい カロリー・アレルゲン・原産地一覧表・フェア（公式PDF）"
   }
+ },
+ "uobei": {
+  "api_token": ""
  },
  "netaful_tags": {
   "sushiro": null,
   "kurasushi": null,
   "hamazushi": null,
-  "kappasushi": null
+  "kappasushi": null,
+  "uobei": null
  },
  "netaful_search_terms": {
   "sushiro": "スシロー",
   "kurasushi": "くら寿司",
   "hamazushi": "はま寿司",
-  "kappasushi": "かっぱ寿司"
+  "kappasushi": "かっぱ寿司",
+  "uobei": "魚べい"
  },
  "netaful_title_filters": {
   "sushiro": [
@@ -135,6 +161,9 @@
   ],
   "kappasushi": [
    "かっぱ寿司"
+  ],
+  "uobei": [
+   "魚べい"
   ]
  },
  "netaful_title_excludes": {},
@@ -142,7 +171,8 @@
   "sushiro",
   "kurasushi",
   "hamazushi",
-  "kappasushi"
+  "kappasushi",
+  "uobei"
  ],
  "related_sites": [
   {
@@ -328,13 +358,14 @@
  ],
  "policy_url": "",
  "about": [
-  "スシロー・くら寿司・はま寿司・かっぱ寿司の公式サイトを1日1回チェックして、期間限定ネタとフェア商品を記録しています。公式サイトは販売が終わった商品のページを消してしまうので、「いつからいつまで載っていたか」「いくらだったか」「何kcalだったか」を後から調べられるようにしています。"
+  "スシロー・くら寿司・はま寿司・かっぱ寿司・魚べいの公式サイトを1日1回チェックして、期間限定ネタとフェア商品を記録しています。公式サイトは販売が終わった商品のページを消してしまうので、「いつからいつまで載っていたか」「いくらだったか」「何kcalだったか」を後から調べられるようにしています。"
  ],
  "new_burst_abs_by_chain": {
   "sushiro": 40,
   "kurasushi": 100,
   "hamazushi": 70,
-  "kappasushi": 60
+  "kappasushi": 60,
+  "uobei": 90
  },
  "kurasushi": {
   "fair_window_days": 31

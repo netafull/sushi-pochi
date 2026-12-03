@@ -66,8 +66,19 @@ class TestConfig(unittest.TestCase):
         import pdf_tables
         for c in crawl.CONFIG["chains"]:
             cfg = crawl.CONFIG["pdf"][c["slug"]]
-            self.assertTrue(cfg["url"].startswith("https://"))
+            if "url" in cfg:  # 固定URLのチェーン
+                self.assertTrue(cfg["url"].startswith("https://"))
+            else:  # 魚べい: PDFのファイル名が季節で変わるので案内ページから探す
+                self.assertTrue(cfg["page"].startswith("https://"))
+                self.assertTrue(cfg["discover"])
             self.assertIn(cfg["key"], pdf_tables.SPECS)
+
+    def test_uobei_token_prefers_env(self):
+        import os
+        with mock.patch.dict(os.environ, {"UOBEI_API_TOKEN": "env-token"}):
+            self.assertEqual(crawl._uobei_token(), "env-token")
+        with mock.patch.dict(os.environ, {}, clear=True):
+            self.assertEqual(crawl._uobei_token(), (crawl.CONFIG.get("uobei") or {}).get("api_token"))
 
     def test_chain_colors_have_dark_variants(self):
         for c in crawl.CONFIG["chains"]:
