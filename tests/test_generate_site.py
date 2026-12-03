@@ -35,11 +35,11 @@ def item(**kw):
 
 class TestSeo(unittest.TestCase):
     def test_title_with_kcal(self):
-        self.assertEqual(g.seo_title(item()), "スシロー「テストラテ」のカロリー・価格・アレルゲン")
+        self.assertEqual(g.seo_title(item()), "スシロー「テストラテ」のカロリー・価格")
 
     def test_title_without_nutrition(self):
         self.assertEqual(g.seo_title(item(nutrition=None, chain="hamazushi", name="新作")),
-                         "はま寿司「新作」の価格・アレルゲン・販売期間")
+                         "はま寿司「新作」の価格・販売期間")
 
     def test_description_has_chain_kcal_price(self):
         d = g.seo_description(item())
@@ -50,7 +50,7 @@ class TestSeo(unittest.TestCase):
 
     def test_page_title_has_site_name(self):
         h = g.render_item_page(item())
-        self.assertIn("<title>スシロー「テストラテ」のカロリー・価格・アレルゲン｜回転寿司ポチ</title>", h)
+        self.assertIn("<title>スシロー「テストラテ」のカロリー・価格｜回転寿司ポチ</title>", h)
 
 
 class TestPrice(unittest.TestCase):
@@ -143,18 +143,17 @@ class TestItemPage(unittest.TestCase):
         h = g.render_item_page(item(nutrition=None, allergens=None))
         self.assertIn("カロリーは未取得です", h)
         self.assertIn("https://nutrition.example/", h)
-        self.assertIn("アレルギー情報は未取得です", h)
+        self.assertIn("アレルギー情報は公式サイトでご確認ください", h)
         self.assertIn("https://allergen.example/", h)
 
-    def test_allergens_contains_none_and_partial(self):
-        h = g.render_item_page(item(allergens={"contains": [], "partial": [], "none_listed": True}))
-        self.assertIn("公式の表で「含む」とされた品目はありません", h)
+    def test_allergen_values_are_not_displayed(self):
+        # 2026-12-04のオーナー決定で、アレルゲンの値は転記して表示しない(公式への案内だけ)
         h = g.render_item_page(item(allergens={"contains": ["卵"], "partial": [{"name": "えび", "mark": "△"}],
                                                "partial_meaning": "同じラインで製造しています"}))
-        self.assertIn("条件つきの表示（△）：えび△（公式の凡例：同じラインで製造しています）", h)
-        self.assertIn("出典：", h)
-        self.assertIn("2026年10月22日更新", h)
-        self.assertIn("最新のアレルギー情報は公式サイトでご確認ください", h)
+        self.assertNotIn("アレルゲン（含む）", h)
+        self.assertNotIn("条件つきの表示", h)
+        self.assertIn("アレルギー情報は公式サイトでご確認ください", h)
+        self.assertIn("https://allergen.example/", h)
 
     def test_price_history_only_when_changed(self):
         self.assertNotIn("価格の履歴", g.render_item_page(item()))
@@ -255,7 +254,7 @@ class TestItemPage(unittest.TestCase):
         self.assertNotIn("公表されているのは", h)
         self.assertNotIn("転記", h)
         self.assertIn('href="https://nutrition.example', h)  # 栄養の出典は栄養成分の欄に残す
-        self.assertIn("最新のアレルギー情報は公式サイトでご確認ください", h)  # アレルゲンの案内は残す
+        self.assertIn("アレルギー情報は公式サイトでご確認ください", h)  # アレルゲンの案内は残す
         h = g.render_item_page(item(nutrition_note="ミルクは標準の値です"))
         self.assertIn("ミルクは標準の値です。", h)
 

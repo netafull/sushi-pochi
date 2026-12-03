@@ -6,7 +6,7 @@
 終了した期間限定ネタの開始月別アーカイブで構成する。
 
 4社(スシロー・くら寿司・はま寿司・かっぱ寿司)とも規約が複製・転載を禁じているため、
-表示するのは事実(商品名・価格・日付・カロリー・アレルゲン)と公式ページへのリンクだけ。
+表示するのは事実(商品名・価格・日付・カロリー)と公式ページへのリンクだけ。アレルギー情報は転記せず、公式サイトへの案内で扱う。
 説明文・画像は載せない(保存もしていない)。価格は店舗で違うので、その旨をサイト全体と各商品ページに書く。
 """
 
@@ -1115,35 +1115,17 @@ def render_nutrition(item: dict) -> str:
     return (f"{head}<table>{trs}{inline_rows}</table>{details}{note}")
 
 
-def render_allergens(item: dict) -> str:
-    a = item.get("allergens")
-    if a is None:
-        src = item.get("allergen_source") or {}
-        if src.get("url"):
-            return ("<p class='note'>アレルギー情報は未取得です。公式サイトでご確認ください："
-                    f"{link_html(src.get('label') or '公式サイト', src['url'])}</p>")
-        return ""
-    contains = a.get("contains") or []
-    text = "、".join(contains) if contains else "公式の表で「含む」とされた品目はありません"
-    html_ = f"<p class='tags'><strong>アレルゲン（含む）：</strong>{esc(text)}</p>"
-    partial = a.get("partial") or []
-    if partial:
-        ptxt = "、".join(f"{p['name']}{p['mark']}" for p in partial)
-        mark = partial[0]["mark"]
-        meaning = a.get("partial_meaning")
-        html_ += (f"<p class='note'>条件つきの表示（{esc(mark)}）：{esc(ptxt)}"
-                  + (f"（公式の凡例：{esc(meaning)}）" if meaning else "") + "</p>")
-    if item.get("allergen_note"):
-        html_ += f"<p class='note'>{esc(item['allergen_note'].rstrip('。'))}。</p>"
+def render_allergen_guidance(item: dict) -> str:
+    """アレルギー情報は転記して表示しない(2026-12-04 オーナー決定)。公式への案内だけを出す。
+
+    誤りが食べた人の体に直結する情報なので、値は公式サイト・公式PDFで確認してもらう。
+    データの収集自体は続けている(はま寿司のカロリーも同じPDFの表から取るため)。
+    """
     src = item.get("allergen_source") or {}
     if src.get("url"):
-        vt = src.get("version_text")
-        html_ += ("<p class='note'>最新のアレルギー情報は公式サイトでご確認ください："
-                  + link_html(src.get("label") or "公式サイト", src["url"])
-                  + (f"（{esc(vt)}）" if vt else "") + "</p>")
-    else:
-        html_ += "<p class='note'>最新のアレルギー情報は公式サイトでご確認ください。</p>"
-    return html_
+        return ("<p class='note'>アレルギー情報は公式サイトでご確認ください："
+                f"{link_html(src.get('label') or '公式サイト', src['url'])}</p>")
+    return "<p class='note'>アレルギー情報は公式サイトでご確認ください。</p>"
 
 
 def render_price_variants(item: dict) -> str:
@@ -1173,7 +1155,7 @@ def render_price_history(item: dict) -> str:
 def seo_title(item: dict) -> str:
     chain_name = CHAIN_NAME.get(item["chain"], item["chain"])
     nut = item.get("nutrition") or {}
-    facts = "カロリー・価格・アレルゲン" if nut.get("kcal") is not None else "価格・アレルゲン・販売期間"
+    facts = "カロリー・価格" if nut.get("kcal") is not None else "価格・販売期間"
     return f"{chain_name}「{item['name']}」の{facts}"
 
 
@@ -1308,7 +1290,7 @@ def render_item_page(item: dict) -> str:
 </div>"""
 
     nutrition_html = render_nutrition(item) + render_nutrition_source(item)
-    allergen_html = render_allergens(item)
+    allergen_html = render_allergen_guidance(item)
     history_html = render_price_history(item)
     has_extras = bool(item.get("nutrition") or item.get("allergens") or history_html)
     mid_ad = render_ad_slot() if has_extras else ""
