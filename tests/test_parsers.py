@@ -215,5 +215,56 @@ class TestKappa(unittest.TestCase):
             P.parse_kappa(S.kappa_menu_json([]), json.dumps({"BrandCategory": [{"category_name": "別のカテゴリ", "product_lists": []}]}))
 
 
+
+class TestUobei(unittest.TestCase):
+    def data(self):
+        return S.uobei_menu_json([
+            S.uobei_product(101, "テストずわい", price=110, city=110, super_=121, cal="38"),
+            S.uobei_product(102, "テストびん長", price=165, city=176, super_=198, cat="握り",
+                            note="【フェア商品】※一部店舗では販売しておりません。", takeout="2"),
+            S.uobei_product(103, "テスト定番にぎり", cat="握り"),
+            S.uobei_product(104, "テスト元気寿司の品", brand=False),
+            S.uobei_product(105, "テスト終了済み", start="2026-09-01", end="2026-09-30"),
+        ])
+
+    def test_fair_items_by_category_or_note_only(self):
+        r = P.parse_uobei_menu(self.data())
+        self.assertEqual(r["n_products"], 5)
+        self.assertEqual([i["id"] for i in r["items"]], ["101", "102", "105"])  # 定番と他ブランドは対象外
+
+    def test_fields(self):
+        it = {i["id"]: i for i in P.parse_uobei_menu(self.data())["items"]}
+        a = it["101"]
+        self.assertEqual((a["price"], a["price_city"], a["price_super"]), (110, 110, 121))
+        self.assertEqual(a["kcal"], 38.0)
+        self.assertEqual((a["start_date"], a["end_date"]), ("2026-11-24", "2026-12-17"))
+        self.assertIsNone(a["category"])  # カテゴリ自体が「フェア商品」の品はカテゴリ無し
+        b = it["102"]
+        self.assertEqual(b["category"], "握り")
+        self.assertEqual(b["stores_note"], "一部店舗では販売していません")
+        self.assertTrue(b["takeout_ng"])
+
+    def test_zero_city_price_means_no_variant(self):
+        r = P.parse_uobei_menu(S.uobei_menu_json([S.uobei_product(1, "テスト", city=0, super_=0)]))
+        self.assertIsNone(r["items"][0]["price_city"])
+        self.assertIsNone(r["items"][0]["price_super"])
+
+    def test_no_description_or_image_is_read(self):
+        blob = json.dumps(P.parse_uobei_menu(self.data()), ensure_ascii=False)
+        self.assertNotIn("files.example", blob)
+        self.assertNotIn("icon", blob)
+
+    def test_structure_change_raises(self):
+        with self.assertRaises(ValueError):
+            P.parse_uobei_menu(json.dumps({"x": 1}))
+        with self.assertRaises(ValueError):
+            P.parse_uobei_menu(json.dumps({"list": [{"subject": "ID無し"}]}))
+
+    def test_safety_page_pdf_discovery(self):
+        html = ('<a href="https://files.example/files/user/GU_%E5%AE%9A%E7%95%AA_20261120.pdf">定番</a>'
+                '<a href="https://files.example/files/user/GU_%E3%83%95%E3%82%A7%E3%82%A2_20261120.pdf">フェア</a>')
+        self.assertTrue(P.parse_genki_safety_pdf_url(html).endswith("GU_%E3%83%95%E3%82%A7%E3%82%A2_20261120.pdf"))
+        self.assertIsNone(P.parse_genki_safety_pdf_url('<a href="https://files.example/x.pdf">x</a>'))
+
 if __name__ == "__main__":
     unittest.main()

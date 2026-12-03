@@ -44,6 +44,9 @@ jobs:
         run: pip install -r requirements-pdf.txt
 
       - name: メニューを取得
+        env:
+          # 魚べいのAPIトークン(サイトの公開JSにあるフロントエンド用)。リポジトリには値を置かない
+          UOBEI_API_TOKEN: ${{ secrets.UOBEI_API_TOKEN }}
         run: python3 scripts/crawl.py
 
       - name: ネタフルのレビュー記事を取得・照合

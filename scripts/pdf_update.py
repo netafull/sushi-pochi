@@ -84,7 +84,7 @@ def _version_text(spec_key: str, version: str) -> str:
     if not version:
         return "更新日不明"
     y, m, d = version.split("-")
-    suffix = "現在" if spec_key == "kurasushi" else ("確認" if spec_key == "kappasushi" else "更新")
+    suffix = "現在" if spec_key in ("kurasushi", "uobei") else ("確認" if spec_key == "kappasushi" else "更新")
     return f"{y}年{int(m)}月{int(d)}日{suffix}"
 
 

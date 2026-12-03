@@ -8,10 +8,10 @@ import generate_site as g
 class TestTags(unittest.TestCase):
     def test_tag_ids_from_config(self):
         # 4社ともタグが無い(2026-11-03に /wp-json/wp/v2/tags?search= で確認)ので、記事検索+タイトル判定で代替する
-        self.assertEqual(nr.TAGS, {"sushiro": None, "kurasushi": None, "hamazushi": None, "kappasushi": None})
+        self.assertEqual(nr.TAGS, {"sushiro": None, "kurasushi": None, "hamazushi": None, "kappasushi": None, "uobei": None})
 
     def test_tagless_chains_use_article_search_with_title_filter(self):
-        self.assertEqual(nr.SEARCH_TERMS, {"sushiro": "スシロー", "kurasushi": "くら寿司", "hamazushi": "はま寿司", "kappasushi": "かっぱ寿司"})
+        self.assertEqual(nr.SEARCH_TERMS, {"sushiro": "スシロー", "kurasushi": "くら寿司", "hamazushi": "はま寿司", "kappasushi": "かっぱ寿司", "uobei": "魚べい"})
         self.assertTrue(nr.title_passes_filter("kurasushi", "【くら寿司】新作デザートを食べてみた"))
         self.assertFalse(nr.title_passes_filter("kurasushi", "【はま寿司】「えび 塩ごま油」を食べてみた"))  # 本文にだけ語が出る記事
         self.assertTrue(nr.title_passes_filter("hamazushi", "はま寿司の新作"))
@@ -19,7 +19,7 @@ class TestTags(unittest.TestCase):
         self.assertTrue(nr.title_passes_filter("sushiro", "スシローの皿が付録「おうちでスシロー すし皿BOOK」"))
 
     def test_all_chains_always_filtered(self):
-        self.assertEqual(nr.TITLE_ALWAYS, {"sushiro", "kurasushi", "hamazushi", "kappasushi"})
+        self.assertEqual(nr.TITLE_ALWAYS, {"sushiro", "kurasushi", "hamazushi", "kappasushi", "uobei"})
 
     def test_search_url_orders_by_date(self):
         seen = {}

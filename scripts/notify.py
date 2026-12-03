@@ -33,7 +33,8 @@ from pathlib import Path
 SITE_NAME = "回転寿司ポチ"
 ROOT = Path(__file__).resolve().parent.parent
 RUN_SUMMARY = ROOT / "data" / "run_summary.json"
-CHAIN_LABEL = {"sushiro": "スシロー", "kurasushi": "くら寿司", "hamazushi": "はま寿司", "kappasushi": "かっぱ寿司"}
+CHAIN_LABEL = {"sushiro": "スシロー", "kurasushi": "くら寿司", "hamazushi": "はま寿司", "kappasushi": "かっぱ寿司",
+               "uobei": "魚べい"}
 
 
 def send(topic: str, title: str, message: str, click: str = "", priority: int = 0) -> None:

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""スシロー・くら寿司・はま寿司・かっぱ寿司の期間限定ネタ・フェア商品を巡回し、
-data/products/{sushiro|kurasushi|hamazushi|kappasushi}/{id}.json に1商品1ファイルで蓄積する。
+"""スシロー・くら寿司・はま寿司・かっぱ寿司・魚べいの期間限定ネタ・フェア商品を巡回し、
+data/products/{sushiro|kurasushi|hamazushi|kappasushi|uobei}/{id}.json に1商品1ファイルで蓄積する。
 
 このサイトの核は「販売状況の追跡」。公式サイトは販売が終わると商品を消すので、
 一覧に居た商品が消えたら終了とみなして記録を残す(カフェポチ・ファストフードポチと同じ設計)。
@@ -14,7 +14,7 @@ data/products/{sushiro|kurasushi|hamazushi|kappasushi}/{id}.json に1商品1フ�
   見つからなかった」ときに初めて status=ended にする(かっぱ寿司だけは公式の終了日 close_date も使う)。
 ・取得失敗はチェーン単位で隔離し(data/pending.json)、他のチェーンへ波及させない。
 ・ブロック(403・チャレンジ)されたらUA偽装などに切り替えず、止まって報告する。
-・4社とも規約が複製・転載を禁じているため、保存するのは事実(商品名・価格・日付・カロリー・
+・各社とも規約が複製・転載を禁じているため、保存するのは事実(商品名・価格・日付・カロリー・
   アレルゲン)だけ。説明文・画像は読み取りもしない。
 ・価格は店舗で違う。スシローは代表店舗1つ(config の sushiro.s_id)の値、はま寿司・くら寿司は公式の全国/標準の表示。
 """
@@ -23,6 +23,7 @@ from __future__ import annotations
 
 import datetime
 import json
+import os
 import re
 import sys
 import time
@@ -140,9 +141,9 @@ class Getter:
         self.throttle.wait(chain)
         self.counts[chain] = self.counts.get(chain, 0) + 1
 
-    def __call__(self, chain: str, url: str) -> str:
+    def __call__(self, chain: str, url: str, headers: dict | None = None) -> str:
         self._tick(chain)
-        return fetch(url, UA)
+        return fetch(url, UA, headers=headers)
 
     # 公式PDF(アレルゲン・カロリー)用。HEAD(版の確認)とGET(本体)。どちらも同じ間隔・上限・カウントに従う
     def pdf_head(self, chain: str, url: str) -> dict:
@@ -1177,6 +1178,148 @@ def crawl_kappasushi(getter, pending: dict, stats: dict, today: str | None = Non
 
 
 # ---------------------------------------------------------------------------
+# 魚べい
+# ---------------------------------------------------------------------------
+# 取得: 公式サイト(Next.js製)が読み込む公式API /rcms-api/4/menu(グループ共通の全商品が1リクエストで返る)。
+#   APIの利用には、サイトの公開JSに埋め込まれているフロントエンド用トークンが要る
+#   (ヘッダー x-rcms-api-access-token)。値は公開リポジトリに残さないため、環境変数 UOBEI_API_TOKEN
+#   (本番は GitHub Secrets)から渡す。config の uobei.api_token はローカル実行用の予備(通常は空)。
+#   サイトの再デプロイでトークンが変わると401になり、その回は blocked として記録される
+#   (運営者が Secrets の値を差し替える)。
+#   **記録対象は魚べい(brand_uobei)のフェア商品**。フェアの判定はカテゴリ「フェア商品」と
+#   備考の「【フェア商品】」の2条件(parse_uobei_menu)。かっぱ寿司と同じく、終了日(end_date)を
+#   過ぎた品は新規に記録せず、販売前(start_date が未来)の品も開始日が来るまで記録しない。
+#   記録済みの品が end_date を過ぎたら、その日で終了にする(ended_basis=official_close_date)。
+# 価格: 通常店舗の税込を主に、都心型・超都心型の税込が違う品は price_variants に併記する。
+# カロリー: APIの calorie(フェア商品のほぼ全品にある)。アレルゲンは公式PDF(フェア版。pdf_update.py)。
+#   PDFのURLは季節ごとに変わるため、config には持たず、Genki の案内ページから毎回引く(run_pdf_step)。
+
+UOBEI_MENU_API = "/rcms-api/4/menu"
+UOBEI_OFFICIAL_MENU = "https://www.uobei.info/menu/"
+
+
+def _uobei_token() -> str | None:
+    """魚べいのAPIトークン。環境変数 UOBEI_API_TOKEN を優先し、無ければ config の予備の値。"""
+    return os.environ.get("UOBEI_API_TOKEN") or (CONFIG.get("uobei") or {}).get("api_token")
+
+
+def crawl_uobei(getter, pending: dict, stats: dict, today: str | None = None) -> None:
+    chain = "uobei"
+    run = Run(chain, pending, stats, today)
+    st, today, now = run.st, run.today, run.now
+    robots = Robots(getter, chain, st)
+    token = _uobei_token()
+    if not token:
+        print("[warn] uobei: APIトークンが未設定です(環境変数 UOBEI_API_TOKEN)", file=sys.stderr)
+    headers = {"x-rcms-api-access-token": token} if token else None
+    try:
+        if not robots.allowed(parsers.UOBEI_API_BASE, UOBEI_MENU_API):
+            print("[skip] uobei: robots.txtでDisallow", file=sys.stderr)
+            return
+        menu_text = getter(chain, parsers.UOBEI_API_BASE + UOBEI_MENU_API + "?cnt=0", headers=headers)
+        st["list_requests"] += 1
+    except BlockedError as e:
+        run.block("list", e)
+        return
+    except Exception as e:  # noqa: BLE001
+        print(f"[warn] uobei API取得失敗: {e}", file=sys.stderr)
+        return
+    try:
+        data = parsers.parse_uobei_menu(menu_text)
+    except (ValueError, json.JSONDecodeError) as e:
+        print(f"[warn] uobei APIの構造が想定と違う(構造変更の疑い): {e}", file=sys.stderr)
+        return
+    ref = datetime.date.fromisoformat(today)
+    far = (ref + datetime.timedelta(days=parsers.UOBEI_FAR_DAYS)).isoformat()
+    entries: dict[str, dict] = {}
+    expired: dict[str, str] = {}  # 商品ID -> 公式の終了日(過ぎたもの)
+    for it in data["items"]:
+        end = it["end_date"]
+        if end and end < today:
+            expired[it["id"]] = end
+            continue
+        if it["start_date"] and it["start_date"] > today:
+            continue  # まだ販売前(APIに先に載っている)
+        entries[it["id"]] = {**it, "pid": it["id"], "price_max": None,
+                             "official_url": UOBEI_OFFICIAL_MENU,
+                             "close_planned": None if (not end or end > far) else end}
+    st["menu_total"] = data["n_products"]
+    st["fair_total"] = len(data["items"])
+    pdf = pdf_cfg(chain)
+
+    def variants(e):
+        out = []
+        if e["price"] is not None:
+            out.append({"label": "通常", "price": e["price"]})
+        if e["price_city"] is not None:
+            out.append({"label": "都心型店舗", "price": e["price_city"]})
+        if e["price_super"] is not None:
+            out.append({"label": "超都心型店舗", "price": e["price_super"]})
+        return out if len({v["price"] for v in out}) > 1 else []
+
+    def apply_dates(p, e):
+        if e["start_date"] and not p.get("launch_date"):
+            p["launch_date"] = e["start_date"]
+            p["launch_date_source"] = "official_json"
+        set_period(p, e["start_date"], e["close_planned"])
+
+    def build(e):
+        p = base_product(chain, e["pid"], e["name"], now, today)
+        p["category"] = e.get("category")
+        p["limited_kind"] = "フェア商品"
+        p["price_note"] = "通常店舗の税込価格です。店舗タイプ（都心型・超都心型）により価格が異なります"
+        set_initial_price(p, e["price"], None, today)
+        if variants(e):
+            p["price_variants"] = variants(e)
+        p["official_url"] = e["official_url"]
+        notes = []
+        if e["takeout_ng"]:
+            notes.append("お持ち帰り対象外")
+        if e.get("stores_note"):
+            notes.append(e["stores_note"])
+        p["stores_note"] = "／".join(notes) or None
+        apply_dates(p, e)
+        if e["kcal"] is not None:
+            p["nutrition"] = {"kcal": e["kcal"]}
+            p["nutrition_note"] = "公式サイトで公表されているのはカロリー(kcal)のみです"
+        p["nutrition_source"] = source_ref("魚べい メニュー", UOBEI_OFFICIAL_MENU)
+        p["allergen_source"] = source_ref(pdf.get("label") or "魚べい カロリー・アレルゲン・原産地一覧表(フェア)",
+                                          pdf.get("page") or pdf.get("url"))
+        p["source_list"] = ["uobei.info/menu/"]
+        return p
+
+    def refresh(p, e):
+        apply_dates(p, e)
+        if variants(e):
+            p["price_variants"] = variants(e)
+        if e.get("category") and p.get("category") != e["category"]:
+            p["category"] = e["category"]
+        notes = []
+        if e["takeout_ng"]:
+            notes.append("お持ち帰り対象外")
+        if e.get("stores_note"):
+            notes.append(e["stores_note"])
+        p["stores_note"] = "／".join(notes) or None
+        if e["kcal"] is not None and (not p.get("nutrition") or p["nutrition"].get("kcal") != e["kcal"]):
+            apply_nutrition(p, None, {"label": None, "nutrition": {"kcal": e["kcal"]}}, today)
+
+    run.finish(entries, True, build, refresh, None, present_extra=set(expired))
+    # 記録済みで、公式の終了日(end_date)を過ぎた商品は、その日で終了にする(一覧から消えるのを待たない)
+    for pid, close in expired.items():
+        p = load_product(chain, pid)
+        if p is None or p.get("status") != "on_sale":
+            continue
+        p["status"] = "ended"
+        p["ended_observed_at"] = close
+        p["ended_basis"] = "official_close_date"
+        p["missed_runs"] = 0
+        p["last_miss_date"] = None
+        set_period(p, (p.get("period") or {}).get("start"), close)
+        save_product(chain, p)
+        st["ended"] = st.get("ended", 0) + 1
+
+
+# ---------------------------------------------------------------------------
 # 公式PDF(アレルゲン・はま寿司のカロリー)
 # ---------------------------------------------------------------------------
 
@@ -1190,6 +1333,17 @@ def run_pdf_step(chain: str, getter, pending: dict, stats: dict) -> dict | None:
     if st is None or st.get("blocked") or st.get("error") or not hasattr(getter, "pdf_head"):
         return None
     cfg = pdf_cfg(chain)
+    if not cfg.get("url") and cfg.get("page") and cfg.get("discover"):
+        # 魚べい: PDFのURLは季節ごとにファイル名が変わるので、案内ページから現在のURLを引く
+        try:
+            found = parsers.parse_genki_safety_pdf_url(getter(chain, cfg["page"]))
+        except Exception as e:  # noqa: BLE001
+            print(f"[warn] {chain} のPDF案内ページの取得に失敗: {e}", file=sys.stderr)
+            return None
+        if not found:
+            print(f"[warn] {chain} のPDFのリンクが案内ページに見つかりません", file=sys.stderr)
+            return None
+        cfg = {**cfg, "url": found}
     if not cfg.get("url"):
         return None
     state = load_json(PDF_STATE_PATH, {})
@@ -1281,7 +1435,7 @@ def save_run_summary(stats: dict[str, dict], streaks: dict[str, int] | None = No
 
 
 CRAWLERS = {"sushiro": crawl_sushiro, "kurasushi": crawl_kurasushi, "hamazushi": crawl_hamazushi,
-            "kappasushi": crawl_kappasushi}
+            "kappasushi": crawl_kappasushi, "uobei": crawl_uobei}
 
 
 def main(argv: list[str] | None = None) -> int:

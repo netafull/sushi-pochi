@@ -174,7 +174,7 @@ class TestItemPage(unittest.TestCase):
         self.assertIn("店頭ではまだ販売していることもあります", g.render_item_page(it))
 
     def test_price_is_said_to_differ_by_store_on_every_item_page(self):
-        for chain in ("sushiro", "kurasushi", "hamazushi", "kappasushi"):
+        for chain in ("sushiro", "kurasushi", "hamazushi", "kappasushi", "uobei"):
             h = g.render_item_page(item(chain=chain))
             self.assertRegex(h, r"店舗(により|によって)")
         self.assertIn("巣本店", g.render_item_page(item(chain="sushiro")))

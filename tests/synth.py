@@ -167,6 +167,38 @@ def kappa_cat_json(limited_codes: list[str], other_codes: list[str] | None = Non
 
 
 # ---------------------------------------------------------------------------
+# 魚べい
+# ---------------------------------------------------------------------------
+
+UOBEI_BASE = "https://www.uobei.info"
+UOBEI_API_BASE = "https://api.uobei.info"
+UOBEI_MENU_API = f"{UOBEI_API_BASE}/rcms-api/4/menu?cnt=0"
+UOBEI_ROBOTS = f"{UOBEI_API_BASE}/robots.txt"
+
+
+def uobei_product(tid: int, name: str, price: int = 110, city: int = 0, super_: int = 0,
+                  cal: str = "40", start: str = "2026-11-24", end: str = "2026-12-17",
+                  cat: str = "フェア商品", note: str = "", brand: bool = True,
+                  takeout: str | None = None) -> dict:
+    """公式APIの1商品(構造だけの再現)。価格は文字列、ブランド外は {} で返る。"""
+    p = {"topics_id": tid, "subject": name, "contents_type_nm": cat, "note": note,
+         "price": str(price), "excluding_tax_price": str(price),
+         "city_center_type_store_price": str(city),
+         "super_city_center_type_store_price": str(super_),
+         "calorie": cal, "start_date": start, "end_date": end,
+         "advance_start_date": start, "advance_end_date": end,
+         "brand_uobei": {"key": "1", "label": "あり"} if brand else {},
+         "brand_genki": {}, "icon": {"url": "https://files.example/x.png"}}
+    if takeout is not None:
+        p["takeout"] = {"key": takeout, "label": "対象外" if takeout == "2" else "対象"}
+    return p
+
+
+def uobei_menu_json(products: list[dict]) -> str:
+    return json.dumps({"list": products, "pageInfo": {"totalCnt": len(products)}}, ensure_ascii=False)
+
+
+# ---------------------------------------------------------------------------
 # PDF(座標つきの文字行)
 # ---------------------------------------------------------------------------
 
