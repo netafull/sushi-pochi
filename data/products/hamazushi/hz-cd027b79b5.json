@@ -22,9 +22,9 @@
  "nutrition_source": {
   "url": "https://images.zensho.co.jp/materials/hama-sushi/allergen/allergen.pdf",
   "label": "はま寿司 アレルゲン一覧表・店内（公式PDF）",
-  "version": "2026-12-01",
-  "version_text": "2026年12月1日更新",
-  "fetched_at": "2026-12-01T07:10:37+09:00"
+  "version": "2026-12-05",
+  "version_text": "2026年12月5日更新",
+  "fetched_at": "2026-12-05T07:10:37+09:00"
  },
  "allergens": {
   "contains": [
@@ -83,16 +83,16 @@
  "allergen_source": {
   "url": "https://images.zensho.co.jp/materials/hama-sushi/allergen/allergen.pdf",
   "label": "はま寿司 アレルゲン一覧表・店内（公式PDF）",
-  "version": "2026-12-01",
-  "version_text": "2026年12月1日更新",
-  "fetched_at": "2026-12-01T07:10:37+09:00"
+  "version": "2026-12-05",
+  "version_text": "2026年12月5日更新",
+  "fetched_at": "2026-12-05T07:10:37+09:00"
  },
  "allergen_note": null,
  "limited_kind": "期間限定",
  "stores_note": "お持ち帰り不可",
  "official_url": "https://www.hamazushi.com/menu/",
  "first_seen_at": "2026-11-18T08:30:26+09:00",
- "last_seen_at": "2026-12-04",
+ "last_seen_at": "2026-12-05",
  "status": "on_sale",
  "ended_observed_at": null,
  "missed_runs": 0,
