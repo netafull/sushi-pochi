@@ -1337,7 +1337,7 @@ def render_item_page(item: dict) -> str:
     site_url = CONFIG.get("site_url", "")
     crumbs_ld = breadcrumb_ld([("トップ", site_url), (chain_name, f"{site_url}chains/{item['chain']}/"),
                                (item["name"], canonical)])
-    return page_shell(seo_title(item), seo_description(item), body, canonical, extra_head=crumbs_ld)
+    return page_shell(seo_title(item), seo_description(item), body, canonical, header_ad=True, extra_head=crumbs_ld)
 
 
 # AIの学習データ集め専用のクローラーは断る。商品説明は各社公式サイトからの引用なので、
