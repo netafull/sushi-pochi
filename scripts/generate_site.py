@@ -1194,8 +1194,12 @@ def jp_date(iso: str) -> str:
 
 
 def render_facts(item: dict) -> str:
-    """基本情報の表(販売期間・カテゴリ・取り扱い)。無い項目は行ごと出さない。"""
+    """基本情報の表(販売期間・いつまで・カテゴリ・取り扱い)。無い項目は行ごと出さない。"""
     rows = [("販売期間", period_text(item, detailed=True))]
+    if not is_ended(item) and not item.get("planned_end_text") and not (item.get("period") or {}).get("end"):
+        # 終了日の公式発表が無いまま販売中の商品は、その旨を明示する(2026-12-04のオーナー決定)。
+        # 終了日や「完売次第終了」等がある商品は販売期間の行に(終了予定:…)として出るので、ここには出さない
+        rows.append(("いつまで", "公式発表が見当たりません"))
     if item.get("category"):
         rows.append(("カテゴリ", item["category"]))
     if item.get("stores_note"):

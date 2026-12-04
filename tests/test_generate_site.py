@@ -231,6 +231,25 @@ class TestItemPage(unittest.TestCase):
         self.assertNotIn("<th>カテゴリ</th>", h)
         self.assertNotIn("<th>取り扱い</th>", h)
 
+    def test_end_date_not_announced_row(self):
+        # 終了日の情報が無いまま販売中の商品には「いつまで：公式発表が見当たりません」を出す(2026-12-04のオーナー決定)
+        h = g.render_item_page(item())
+        self.assertIn("<th>いつまで</th><td>公式発表が見当たりません</td>", h)
+        # 終了日がある商品は販売期間の(終了予定:…)で足りるので出さない
+        h = g.render_item_page(item(planned_end_text="2026年11月8日まで"))
+        self.assertNotIn("<th>いつまで</th>", h)
+        self.assertIn("終了予定", h)
+        # 「完売次第終了」の商品も、販売期間の行にその旨が出るので出さない(二重表示にしない)
+        h = g.render_item_page(item(planned_end_text="完売次第終了"))
+        self.assertNotIn("<th>いつまで</th>", h)
+        # planned_end_text が無くても period に終了日があれば出さない
+        h = g.render_item_page(item(period={"start": "2026-09-02", "end": "2026-11-08",
+                                            "sellout": False, "quantity": None}))
+        self.assertNotIn("<th>いつまで</th>", h)
+        # 終了済みの商品には出さない
+        h = g.render_item_page(item(status="ended", ended_observed_at="2026-10-21"))
+        self.assertNotIn("<th>いつまで</th>", h)
+
     def test_tail_heading_only_with_notes(self):
         h = g.render_item_page(item(seasons=[{"launch_date": "2025-11-01", "ended_observed_at": "2026-01-10"}]))
         self.assertIn("<h2>補足</h2>", h)
