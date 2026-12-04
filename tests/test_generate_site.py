@@ -297,7 +297,7 @@ class TestChainColors(unittest.TestCase):
 
 
 class TestAdSlots(unittest.TestCase):
-    """広告(AdSense)。ヘッダー下1枠＋カード一覧の中(JSが差し込む。最大ADS_MAX_PER_GRID枠)、商品ページは1枠。"""
+    """広告(AdSense)。ヘッダー下1枠＋カード一覧の中(JSが差し込む。最大ADS_MAX_PER_GRID枠)、商品ページはヘッダー下＋本文中の2枠。"""
 
     def setUp(self):
         from unittest import mock
@@ -344,13 +344,25 @@ class TestAdSlots(unittest.TestCase):
             self.assertEqual(h.split("<body>")[1].count('<ins class="adsbygoogle"'), 2, name)
         self.assertEqual((g.ADS_EVERY, g.ADS_MAX_PER_GRID), (12, 3))
 
-    def test_item_page_has_one_ad(self):
+    def test_item_page_has_two_ads(self):
+        # ヘッダー下(トップと同じ枠)＋本文中の従来枠で2枠。本文中の枠は
+        # extras(栄養成分など)がある商品は途中、無い商品は末尾に出る
         h = self.pages()["item"]
-        self.assertEqual(h.split("<body>")[1].count('<ins class="adsbygoogle"'), 1)
+        self.assertEqual(h.split("<body>")[1].count('<ins class="adsbygoogle"'), 2)
         self.assertNotIn("<template", h)
         self.assertEqual(h.count("adsbygoogle || []).push"), 1)  # syncAdsの1回だけ(枠ごとのinline pushなし)
         h2 = g.render_item_page(item(nutrition=None, allergens=None, price_history=[]))
-        self.assertEqual(h2.split("<body>")[1].count('<ins class="adsbygoogle"'), 1)
+        self.assertEqual(h2.split("<body>")[1].count('<ins class="adsbygoogle"'), 2)
+
+    def test_item_page_header_ad_is_same_slot_above_crumbs(self):
+        # 商品ページのヘッダー広告はトップと同じ render_ad_slot() の出力で、
+        # ヘッダーの直後(パンくずリストより前)に出る
+        slot = g.render_ad_slot()
+        self.assertTrue(slot)
+        for h in (self.pages()["item"], self.pages()["top"]):
+            self.assertLess(h.index("</header>"), h.index(slot))
+        h = self.pages()["item"]
+        self.assertLess(h.index(slot), h.index('<nav class="crumbs">'))
 
     def test_nothing_when_unset(self):
         from unittest import mock
