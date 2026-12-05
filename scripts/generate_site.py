@@ -801,6 +801,14 @@ SEARCH_JS = """
   var results = document.getElementById('search-results');
   if (!box || !results) return;
   var index = null;
+  function esc(v) {
+    return String(v == null ? '' : v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  }
+  function safeUrl(u) {
+    u = String(u == null ? '' : u);
+    return (/^(https?:\\/\\/|\\/)/.test(u) && u.indexOf('//') !== 0) ? u : '#';
+  }
   box.addEventListener('input', function () {
     var q = box.value.trim();
     if (!q) { results.innerHTML = ''; return; }
@@ -810,9 +818,9 @@ SEARCH_JS = """
         return it.n.toLowerCase().indexOf(lower) !== -1;
       }).slice(0, 50);
       results.innerHTML = hits.map(function (it) {
-        return '<a class="item" data-chain="' + it.c + '" href="' + it.u + '">' +
-          '<div class="badge">' + it.cn + '</div><div class="t">' + it.n +
-          '</div><div class="meta">' + (it.d || '') + (it.s === 'ended' ? '　終了' : '') + '</div></a>';
+        return '<a class="item" data-chain="' + esc(it.c) + '" href="' + esc(safeUrl(it.u)) + '">' +
+          '<div class="badge">' + esc(it.cn) + '</div><div class="t">' + esc(it.n) +
+          '</div><div class="meta">' + esc(it.d || '') + (it.s === 'ended' ? '　終了' : '') + '</div></a>';
       }).join('');
     }
     if (index) { render(); return; }
@@ -1358,18 +1366,42 @@ def generate_robots() -> str:
     return "\n".join(lines)
 
 
+def latest_change_date(item: dict) -> str | None:
+    """商品ページの lastmod 用に「データが実際に変わった日」。
+    初検出日・販売終了を確認した日・価格が変わった日・栄養成分が更新された日・再登場の日のうち最も新しいもの。
+    last_seen_at / detail_checked_at は毎回の巡回で更新されるので使わない。"""
+    ds = [(item.get("first_seen_at") or "")[:10], (item.get("ended_observed_at") or "")[:10]]
+    ds += [(h.get("date") or "")[:10] for h in item.get("price_history") or []]
+    ds += [(c.get("date") or "")[:10] for c in item.get("nutrition_changes") or []]
+    for r in item.get("relaunches") or []:
+        ds += [(r.get("reappeared_at") or "")[:10], (r.get("ended_observed_at") or "")[:10]]
+    ds = [d for d in ds if re.fullmatch(r"\d{4}-\d{2}-\d{2}", d)]
+    return max(ds) if ds else None
+
+
+def max_lastmod(items: list[dict]) -> str | None:
+    ds = [d for it in items if (d := latest_change_date(it))]
+    return max(ds) if ds else None
+
+
 def generate_sitemap(items: list[dict], months: list[str]) -> str:
+    """lastmod は、そのページに載る商品のデータが実際に変わった日の最大値(毎日の生成日にはしない)。
+    日付が取れないページは lastmod を付けない。"""
     site_url = CONFIG.get("site_url", "")
-    today = datetime.datetime.now(JST).date().isoformat()
-    urls = [site_url, site_url + "archive/", site_url + "chains/"]
+    ended = [it for it in items if is_ended(it)]
+    urls: list[tuple[str, str | None]] = [
+        (site_url, max_lastmod(items)),
+        (site_url + "archive/", max_lastmod(ended)),
+        (site_url + "chains/", max_lastmod(items)),
+    ]
     for c in CHAINS:
-        urls.append(f"{site_url}chains/{c['slug']}/")
+        urls.append((f"{site_url}chains/{c['slug']}/", max_lastmod([it for it in items if it["chain"] == c["slug"]])))
     for m in months:
-        urls.append(f"{site_url}archive/{m}/")
+        urls.append((f"{site_url}archive/{m}/", max_lastmod([it for it in ended if start_month(it) == m])))
     for it in items:
-        urls.append(site_url + item_url(it))
+        urls.append((site_url + item_url(it), latest_change_date(it)))
     body = "\n".join(
-        f"<url><loc>{esc(u)}</loc><lastmod>{today}</lastmod></url>" for u in urls
+        f"<url><loc>{esc(u)}</loc>" + (f"<lastmod>{d}</lastmod>" if d else "") + "</url>" for u, d in urls
     )
     return f"""<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">

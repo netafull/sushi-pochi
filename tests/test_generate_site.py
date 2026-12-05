@@ -580,6 +580,37 @@ class TestOutputs(unittest.TestCase):
                 g.PRODUCTS, g.DOCS = saved
 
 
+class TestLastmod(unittest.TestCase):
+    def test_uses_change_dates_not_last_seen(self):
+        it = item(first_seen_at="2026-11-03T07:00:00+09:00", last_seen_at="2026-12-05",
+                  price_history=[])
+        self.assertEqual(g.latest_change_date(it), "2026-11-03")
+
+    def test_picks_latest_of_changes(self):
+        it = item(price_history=[{"date": "2026-11-03", "price": 1}, {"date": "2026-11-05", "price": 2}],
+                  nutrition_changes=[{"date": "2026-11-06"}], ended_observed_at="2026-11-07", status="ended",
+                  relaunches=[{"ended_observed_at": "2026-10-01", "reappeared_at": "2026-11-09"}])
+        self.assertEqual(g.latest_change_date(it), "2026-11-09")
+
+    def test_no_date_gives_none(self):
+        it = item(first_seen_at=None, price_history=[])
+        self.assertIsNone(g.latest_change_date(it))
+
+    def test_sitemap_lastmod(self):
+        a = item(product_id="1", price_history=[])
+        b = item(product_id="2", status="ended", ended_observed_at="2026-11-06",
+                 first_seen_at="2026-10-01T00:00:00+09:00", price_history=[], launch_date="2026-10-01")
+        sm = g.generate_sitemap([a, b], ["2026-10"])
+        self.assertIn("items/sushiro-1.html</loc><lastmod>2026-11-03</lastmod>", sm)
+        self.assertIn("items/sushiro-2.html</loc><lastmod>2026-11-06</lastmod>", sm)
+        self.assertIn("https://sushi.netaful.jp/</loc><lastmod>2026-11-06</lastmod>", sm)
+        self.assertIn("archive/</loc><lastmod>2026-11-06</lastmod>", sm)
+        self.assertIn("archive/2026-10/</loc><lastmod>2026-11-06</lastmod>", sm)
+        self.assertIn("chains/sushiro/</loc><lastmod>2026-11-06</lastmod>", sm)
+        self.assertIn("chains/kurasushi/</loc></url>", sm)  # 商品が無いチェーンは lastmod なし
+        self.assertNotIn(g.datetime.datetime.now(g.JST).date().isoformat(), sm)
+
+
 class TestUpdatedLabel(unittest.TestCase):
     """トップだけに「最終更新: 2026年10月14日 07:37」(日本時間・電書/家電/林檎ポチと同じ書式)を出す。"""
 
@@ -746,6 +777,29 @@ class TestCategoryIcon(unittest.TestCase):
         slugs = set(g.CATEGORY_ICONS.values()) | set(g.ICON_LABELS)
         for slug in slugs:
             self.assertTrue((g.DOCS / "assets" / "icons" / "cat" / f"{slug}.svg").is_file(), slug)
+
+
+class TestSearchJsEscapes(unittest.TestCase):
+    """検索JSはresults.innerHTMLに入れる値をすべてesc()で包む(商品名の「<」等によるXSS対策)。"""
+
+    JS = g.SEARCH_JS
+
+    def test_esc_defined_with_all_five_entities(self):
+        self.assertIn("function esc(v)", self.JS)
+        for ent in ("&amp;", "&lt;", "&gt;", "&quot;", "&#39;"):
+            self.assertIn(ent, self.JS)
+
+    def test_every_field_goes_through_esc(self):
+        for field in ("it.c", "it.cn", "it.n", "it.d"):
+            self.assertIn("esc(" + field, self.JS)
+        self.assertIn("esc(safeUrl(it.u))", self.JS)
+
+    def test_no_raw_field_in_html_concatenation(self):
+        # innerHTMLに入れる連結式から esc(...) を除くと、it.xxx が残らないこと
+        body = self.JS.split("results.innerHTML = hits.map", 1)[1].split(".join(", 1)[0]
+        stripped = re.sub(r"esc\((?:safeUrl\()?it\.\w+[^)]*\)+", "", body)
+        for field in ("it.c", "it.cn", "it.n", "it.u", "it.d"):
+            self.assertNotRegex(stripped, re.escape(field) + r"\b")
 
 
 if __name__ == "__main__":
