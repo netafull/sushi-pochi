@@ -24,7 +24,7 @@ python3 -m venv .venv && .venv/bin/pip install -r requirements-pdf.txt   # PDF�
 .venv/bin/python scripts/crawl.py hamazushi  # チェーンを指定すると、そのチェーンだけ巡回する
 .venv/bin/python scripts/fetch_netaful_reviews.py   # ネタフルの記事を取得・商品とひも付け
 .venv/bin/python scripts/generate_site.py    # docs/ 一式を生成
-python3 -m unittest discover -s tests        # 合成フィクスチャでテスト(公式データのコピーは使わない。data/ docs/ には書かない)
+(cd tests && python3 -m unittest discover -s . -p 'test_*.py')   # 合成フィクスチャでテスト(公式データのコピーは使わない。data/ docs/ には書かない)。詳しくは「テスト」
 ```
 
 素の `python3` で crawl.py を実行しても動く（pdfminer が無いので、PDFの読み取りだけを警告つきで飛ばす）。
@@ -226,7 +226,15 @@ python3 -m unittest discover -s tests        # 合成フィクスチャでテス
 
 ## テスト
 
-`python3 -m unittest discover -s tests`（254件。標準ライブラリだけで動く。pdfminer も本物のPDFも使わず、合成の座標データで表の読み取りを確かめる）。
+`tests/` に入って実行する（267件）。リポジトリ直下で `discover -s .` とすると、テストが `tests/` の中にあるため0件になる。
+
+```bash
+cd tests && python3 -m unittest discover -s . -p 'test_*.py'
+# uv を使うとき（pdfminer.six を一時的に入れて実行）
+cd tests && uv run --with pdfminer.six python -m unittest discover -s . -p 'test_*.py'
+```
+
+標準ライブラリだけで動く（pdfminer も本物のPDFも使わず、合成の座標データで表の読み取りを確かめる）。
 カフェポチの汎用テスト（エンジン・サイト生成・発売日照合・ネタフル・通知）と、ファストフードポチのPDFテストの必要部分（取得・更新検知・検証ゲート）を移植し、5社分のパーサ・巡回・PDFのテストを足した。
 テストは `TempData` で保存先を一時ディレクトリに差し替えるので、本物の `data/` `docs/` には書き込まない。
 

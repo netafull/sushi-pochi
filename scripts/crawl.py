@@ -1248,9 +1248,11 @@ def crawl_uobei(getter, pending: dict, stats: dict, today: str | None = None) ->
     pdf = pdf_cfg(chain)
 
     def variants(e):
-        out = []
-        if e["price"] is not None:
-            out.append({"label": "通常", "price": e["price"]})
+        # 併記は「通常との差」を見せるためのもの。通常価格が無い品は基準が無いので併記しない
+        # (都心型だけの表になって、ページの主な価格が空のまま都心型の値だけが出るのを避ける)
+        if e["price"] is None:
+            return []
+        out = [{"label": "通常", "price": e["price"]}]
         if e["price_city"] is not None:
             out.append({"label": "都心型店舗", "price": e["price_city"]})
         if e["price_super"] is not None:
@@ -1290,8 +1292,8 @@ def crawl_uobei(getter, pending: dict, stats: dict, today: str | None = None) ->
 
     def refresh(p, e):
         apply_dates(p, e)
-        if variants(e):
-            p["price_variants"] = variants(e)
+        # 併記は毎回、最新の取得結果で置き換える(価格差が無くなったら消す)
+        p["price_variants"] = variants(e) or None
         if e.get("category") and p.get("category") != e["category"]:
             p["category"] = e["category"]
         notes = []

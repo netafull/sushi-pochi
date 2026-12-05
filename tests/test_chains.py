@@ -509,6 +509,35 @@ class TestUobei(unittest.TestCase):
             self.assertEqual(q["category"], "握り")
             self.assertEqual(q["stores_note"], "お持ち帰り対象外／一部店舗では販売していません")
 
+    def _recrawl_201(self, day2, **kw):
+        """201 を価格違いで記録した翌日に、都心型・超都心型の価格を変えて取り直す。"""
+        run_chain(crawl.crawl_uobei, uobei_site(self.products()), "2026-12-03")
+        changed = [S.uobei_product(201, "テストずわい", cal="38", **kw)] + self.products()[1:]
+        run_chain(crawl.crawl_uobei, uobei_site(changed), day2)
+        return prod("uobei", "201")
+
+    def test_price_variants_removed_when_difference_disappears(self):
+        with TempData():
+            p = self._recrawl_201("2026-12-04", price=110, city=110, super_=110)
+            self.assertIsNone(p["price_variants"])  # 古い併記が残らない
+            self.assertEqual(p["price"], 110)
+
+    def test_price_variants_updated_when_prices_change(self):
+        with TempData():
+            p = self._recrawl_201("2026-12-04", price=110, city=121, super_=132)
+            self.assertEqual(p["price_variants"], [{"label": "通常", "price": 110},
+                                                   {"label": "都心型店舗", "price": 121},
+                                                   {"label": "超都心型店舗", "price": 132}])
+
+    def test_price_variants_skipped_without_regular_price(self):
+        with TempData():
+            # 通常価格が取れない(0)品は、都心型だけの表にせず併記なしにする
+            p = self._recrawl_201("2026-12-04", price=0, city=121, super_=132)
+            self.assertIsNone(p["price_variants"])
+            q = S.uobei_product(208, "テスト通常なし", price=0, city=121, super_=132)
+            run_chain(crawl.crawl_uobei, uobei_site([q]), "2026-12-04")
+            self.assertIsNone(prod("uobei", "208")["price_variants"])
+
     def test_far_end_date_means_no_planned_end(self):
         with TempData():
             run_chain(crawl.crawl_uobei, uobei_site(self.products()), "2026-12-03")
