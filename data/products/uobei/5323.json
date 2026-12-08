@@ -58,18 +58,18 @@
   "partial_meaning": "工場の製造ラインで共有・接触があります"
  },
  "allergen_source": {
-  "url": "https://files.genki-gdc.co.jp/v=1795480667/files/user/%E3%80%90%E6%8F%90%E5%87%BA%E7%94%A8%E3%80%91GU_%E3%83%95%E3%82%A7%E3%82%A2%E3%82%AB%E3%83%AD%E3%83%AA%E3%83%BC%E3%83%BB%E3%82%A2%E3%83%AC%E3%83%AB%E3%82%B2%E3%83%B3%E3%83%BB%E5%8E%9F%E7%94%A3%E5%9C%B0%E3%80%902026%E5%86%AC%E3%83%95%E3%82%A7%E3%82%A2%E3%80%91_20261120.pdf",
+  "url": "https://files.genki-gdc.co.jp/v=1796717323/files/user/%E3%80%90%E6%8F%90%E5%87%BA%E7%94%A8%E3%80%91GU_%E3%83%95%E3%82%A7%E3%82%A2%E3%82%AB%E3%83%AD%E3%83%AA%E3%83%BC%E3%83%BB%E3%82%A2%E3%83%AC%E3%83%AB%E3%82%B2%E3%83%B3%E3%83%BB%E5%8E%9F%E7%94%A3%E5%9C%B0%E3%80%902026%E5%86%AC%E3%83%95%E3%82%A7%E3%82%A2%E3%80%91_20261208.pdf",
   "label": "魚べい カロリー・アレルゲン・原産地一覧表・フェア（公式PDF）",
-  "version": "2026-11-24",
-  "version_text": "2026年11月24日現在",
-  "fetched_at": "2026-12-04T07:11:29+09:00"
+  "version": "2026-12-08",
+  "version_text": "2026年12月8日現在",
+  "fetched_at": "2026-12-09T07:11:22+09:00"
  },
  "allergen_note": null,
  "limited_kind": "フェア商品",
  "stores_note": "お持ち帰り対象外",
  "official_url": "https://www.uobei.info/menu/",
  "first_seen_at": "2026-12-04T07:11:13+09:00",
- "last_seen_at": "2026-12-08",
+ "last_seen_at": "2026-12-09",
  "status": "on_sale",
  "ended_observed_at": null,
  "missed_runs": 0,

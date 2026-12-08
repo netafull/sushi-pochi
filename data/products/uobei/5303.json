@@ -33,7 +33,7 @@
  "stores_note": null,
  "official_url": "https://www.uobei.info/menu/",
  "first_seen_at": "2026-12-04T07:11:13+09:00",
- "last_seen_at": "2026-12-08",
+ "last_seen_at": "2026-12-09",
  "status": "on_sale",
  "ended_observed_at": null,
  "missed_runs": 0,
@@ -53,5 +53,5 @@
  "source_list": [
   "uobei.info/menu/"
  ],
- "pdf_tried": "2026-11-24"
+ "pdf_tried": "2026-12-08"
 }
