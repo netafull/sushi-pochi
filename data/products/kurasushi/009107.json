@@ -34,9 +34,9 @@
  "official_url": "https://www.kurasushi.co.jp/menu/",
  "first_seen_at": "2026-11-28T07:10:26+09:00",
  "last_seen_at": "2026-12-08",
- "status": "on_sale",
- "ended_observed_at": null,
- "missed_runs": 1,
+ "status": "ended",
+ "ended_observed_at": "2026-12-10",
+ "missed_runs": 2,
  "price_history": [
   {
    "date": "2026-11-28",
@@ -48,5 +48,5 @@
  "source_list": [
   "kurasushi.co.jp/menu/"
  ],
- "last_miss_date": "2026-12-09"
+ "last_miss_date": "2026-12-10"
 }

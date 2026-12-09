@@ -58,7 +58,7 @@
  "last_seen_at": "2026-12-09",
  "status": "on_sale",
  "ended_observed_at": null,
- "missed_runs": 0,
+ "missed_runs": 1,
  "price_history": [
   {
    "date": "2026-11-06",
@@ -75,5 +75,6 @@
  "source_list": [
   "kappasushi.jp/master_data/json/menulist.json"
  ],
- "pdf_tried": "2026-10-15"
+ "pdf_tried": "2026-10-15",
+ "last_miss_date": "2026-12-10"
 }
