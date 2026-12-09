@@ -254,6 +254,11 @@
    "name": "ニュースポチ",
    "desc": "ブログの新着をまとめて",
    "url": "https://news.netaful.jp/"
+  },
+  {
+   "name": "キャンペーンポチ",
+   "desc": "チェーンのキャンペーン",
+   "url": "https://campaign.netaful.jp/"
   }
  ],
  "related_keywords": [
