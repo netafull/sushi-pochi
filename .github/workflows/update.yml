@@ -65,6 +65,11 @@ jobs:
         # 記録するだけで常に正常終了する)
         run: python3 scripts/fetch_netaful_reviews.py
 
+      - name: アクセスランキングを取得
+        # config.json の ranking_url が空なら何もしない。取得失敗・形式不正でも
+        # スクリプト内で握りつぶして常に正常終了し、保存済みのデータで生成を続ける
+        run: python3 scripts/access_ranking.py
+
       - name: サイトを生成
         run: python3 scripts/generate_site.py
 
