@@ -260,6 +260,11 @@
    "name": "キャンペーンポチ",
    "desc": "チェーンのキャンペーン",
    "url": "https://campaign.netaful.jp/"
+  },
+  {
+   "name": "セールカレンダーポチ",
+   "desc": "セールとお得な日",
+   "url": "https://sale.netaful.jp/"
   }
  ],
  "related_keywords": [
