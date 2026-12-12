@@ -180,6 +180,14 @@ def esc(s) -> str:
     return html.escape(s or "", quote=True)
 
 
+def safe_http_url(url) -> str:
+    """外部URLを href に入れてよいか検証する。http(s):// で始まる文字列だけ返し、それ以外（javascript: / data: / 相対 / 空）は空文字。"""
+    if not isinstance(url, str):
+        return ""
+    u = url.strip()
+    return u if re.match(r"https?://", u, re.I) and not re.search(r"[\x00-\x20]", u) else ""
+
+
 def has_asset(name: str) -> bool:
     return (DOCS / "assets" / name).is_file()
 
@@ -1127,6 +1135,7 @@ def _nutrition_rows(nut: dict) -> list[tuple[str, str]]:
 
 
 def link_html(label: str, url: str | None) -> str:
+    url = safe_http_url(url)
     if not url:
         return esc(label)
     return f'<a href="{esc(url)}" target="_blank" rel="noopener">{esc(label)}</a>'
