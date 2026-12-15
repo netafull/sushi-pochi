@@ -27,6 +27,10 @@
   "contains": [],
   "partial": [
    {
+    "name": "小麦",
+    "mark": "○"
+   },
+   {
     "name": "かに",
     "mark": "○"
    },
@@ -41,6 +45,10 @@
    {
     "name": "さば",
     "mark": "○"
+   },
+   {
+    "name": "大豆",
+    "mark": "○"
    }
   ],
   "partial_meaning": "工場で製造ラインを共有しています"
@@ -48,9 +56,9 @@
  "allergen_source": {
   "url": "https://www3.akindo-sushiro.co.jp/pdf/menu/allergy.pdf",
   "label": "スシロー アレルギー情報（公式PDF）",
-  "version": "2026-12-03",
-  "version_text": "2026年12月3日更新",
-  "fetched_at": "2026-12-04T07:10:36+09:00"
+  "version": "2026-12-10",
+  "version_text": "2026年12月10日更新",
+  "fetched_at": "2026-12-16T07:10:34+09:00"
  },
  "allergen_note": null,
  "limited_kind": "期間限定",
@@ -78,5 +86,10 @@
  "source_list": [
   "akindo-sushiro.co.jp/menu/menu_detail/?s_id=434"
  ],
- "last_miss_date": "2026-11-22"
+ "last_miss_date": "2026-11-22",
+ "allergen_changes": [
+  {
+   "date": "2026-12-16"
+  }
+ ]
 }

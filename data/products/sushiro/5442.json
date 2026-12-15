@@ -23,17 +23,44 @@
   "label": "スシロー 店舗別メニュー",
   "url": "https://www.akindo-sushiro.co.jp/menu/menu_detail/?s_id=434"
  },
- "allergens": null,
+ "allergens": {
+  "contains": [
+   "乳成分",
+   "大豆"
+  ],
+  "partial": [
+   {
+    "name": "卵",
+    "mark": "○"
+   },
+   {
+    "name": "小麦",
+    "mark": "○"
+   },
+   {
+    "name": "落花生",
+    "mark": "○"
+   },
+   {
+    "name": "くるみ",
+    "mark": "○"
+   }
+  ],
+  "partial_meaning": "工場で製造ラインを共有しています"
+ },
  "allergen_source": {
+  "url": "https://www3.akindo-sushiro.co.jp/pdf/menu/allergy.pdf",
   "label": "スシロー アレルギー情報（公式PDF）",
-  "url": "https://www3.akindo-sushiro.co.jp/pdf/menu/allergy.pdf"
+  "version": "2026-12-10",
+  "version_text": "2026年12月10日更新",
+  "fetched_at": "2026-12-16T07:10:34+09:00"
  },
  "allergen_note": null,
  "limited_kind": "期間限定",
  "stores_note": "お持ち帰り対象外",
  "official_url": "https://www.akindo-sushiro.co.jp/menu/menu_detail/?s_id=434",
  "first_seen_at": "2026-12-15T07:10:13+09:00",
- "last_seen_at": "2026-12-15",
+ "last_seen_at": "2026-12-16",
  "status": "on_sale",
  "ended_observed_at": null,
  "missed_runs": 0,
