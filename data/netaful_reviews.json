@@ -64,6 +64,18 @@
   ],
   "kappasushi": [
    {
+    "date": "2026-12-17T12:05:00",
+    "id": 219434,
+    "link": "https://netaful.jp/neta-eat/0219434.html",
+    "product_name": "ずわい蟹",
+    "thumb": {
+     "height": 273,
+     "url": "https://netaful.jp/wp-content/uploads/2026/12/kappa-sushi-matsuoka-sakanakun-cm-001-485x273.jpg",
+     "width": 485
+    },
+    "title": "【かっぱ寿司】冬の旬は「ずわい蟹」｜松岡茉優さん・さかなクンさんの新CM「姫と執事の、やっぱ旬だね！-カニ-」篇は12月17日から"
+   },
+   {
     "date": "2020-08-30T13:00:00",
     "id": 63624,
     "link": "https://netaful.jp/neta-eat/063624.html",
@@ -413,13 +425,7 @@
    }
   ]
  },
- "errors": [
-  "sushiro tag=None page=1: JSON解析失敗 Expecting value [13780バイト, text/html, 先頭: '<!DOCTYPE html> <html lang=\"en\"> <head>   <meta charset=\"utf8\">   <meta name=\"viewport\" content=\"width=device-width,init']: line 1 column 1 (char 0)",
-  "kurasushi tag=None page=1: JSON解析失敗 Expecting value [13754バイト, text/html, 先頭: '<!DOCTYPE html> <html lang=\"en\"> <head>   <meta charset=\"utf8\">   <meta name=\"viewport\" content=\"width=device-width,init']: line 1 column 1 (char 0)",
-  "hamazushi tag=None page=1: JSON解析失敗 Expecting value [13704バイト, text/html, 先頭: '<!DOCTYPE html> <html lang=\"en\"> <head>   <meta charset=\"utf8\">   <meta name=\"viewport\" content=\"width=device-width,init']: line 1 column 1 (char 0)",
-  "kappasushi tag=None page=1: JSON解析失敗 Expecting value [13745バイト, text/html, 先頭: '<!DOCTYPE html> <html lang=\"en\"> <head>   <meta charset=\"utf8\">   <meta name=\"viewport\" content=\"width=device-width,init']: line 1 column 1 (char 0)",
-  "uobei tag=None page=1: JSON解析失敗 Expecting value [13766バイト, text/html, 先頭: '<!DOCTYPE html> <html lang=\"en\"> <head>   <meta charset=\"utf8\">   <meta name=\"viewport\" content=\"width=device-width,init']: line 1 column 1 (char 0)"
- ],
- "fetched_at": "2026-12-17T07:22:26+09:00",
+ "errors": [],
+ "fetched_at": "2026-12-18T07:13:02+09:00",
  "matches": {}
 }

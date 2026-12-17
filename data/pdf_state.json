@@ -6,10 +6,10 @@
   "version": "2026-12-15"
  },
  "kappasushi": {
-  "fetched_at": "2026-12-17T07:10:46+09:00",
-  "last_get": "2026-12-17",
-  "signature": "\"3eef03-66122b60bfff0\"|Thu, 26 Nov 2026 00:06:11 GMT|4124419",
-  "version": "2026-11-19"
+  "fetched_at": "2026-12-18T07:10:46+09:00",
+  "last_get": "2026-12-18",
+  "signature": "\"3c5201-662cdc20e0b70\"|Thu, 17 Dec 2026 05:35:23 GMT|3953153",
+  "version": "2026-12-07"
  },
  "kurasushi": {
   "failed_signature": "|Sat, 05 Dec 2026 06:00:22 GMT|2410669",
@@ -25,8 +25,8 @@
   "version": "2026-12-10"
  },
  "uobei": {
-  "fetched_at": "2026-12-11T07:11:21+09:00",
-  "last_get": "2026-12-11",
+  "fetched_at": "2026-12-18T07:12:35+09:00",
+  "last_get": "2026-12-18",
   "signature": "\"6b17bb0b-6297e\"|Tue, 08 Dec 2026 08:08:43 GMT|403838",
   "version": "2026-12-08"
  }

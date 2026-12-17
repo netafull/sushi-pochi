@@ -1,10 +1,10 @@
 {
   "version": 1,
   "site": "sushi",
-  "generated_at": "2026-12-17T07:22:26+09:00",
+  "generated_at": "2026-12-18T07:13:02+09:00",
   "period": {
-    "start": "2026-12-10",
-    "end": "2026-12-16"
+    "start": "2026-12-11",
+    "end": "2026-12-17"
   },
   "items": [
     {
@@ -29,63 +29,63 @@
     },
     {
       "rank": 6,
-      "path": "/items/hamazushi-hz-2a2015acb8.html"
-    },
-    {
-      "rank": 7,
-      "path": "/items/uobei-5307.html"
-    },
-    {
-      "rank": 8,
-      "path": "/items/kurasushi-009240.html"
-    },
-    {
-      "rank": 9,
       "path": "/items/sushiro-5345.html"
     },
     {
+      "rank": 7,
+      "path": "/items/kurasushi-009240.html"
+    },
+    {
+      "rank": 8,
+      "path": "/items/uobei-5307.html"
+    },
+    {
+      "rank": 9,
+      "path": "/items/hamazushi-hz-2a2015acb8.html"
+    },
+    {
       "rank": 10,
-      "path": "/items/sushiro-5428.html"
-    },
-    {
-      "rank": 11,
-      "path": "/items/uobei-5320.html"
-    },
-    {
-      "rank": 12,
-      "path": "/items/hamazushi-hz-8e27e4a7a4.html"
-    },
-    {
-      "rank": 13,
-      "path": "/items/kurasushi-009099.html"
-    },
-    {
-      "rank": 14,
-      "path": "/items/kurasushi-009118.html"
-    },
-    {
-      "rank": 15,
       "path": "/items/uobei-5318.html"
     },
     {
-      "rank": 16,
+      "rank": 11,
       "path": "/items/hamazushi-hz-c310c40c34.html"
     },
     {
-      "rank": 17,
-      "path": "/items/kurasushi-009113.html"
+      "rank": 12,
+      "path": "/items/kurasushi-009099.html"
     },
     {
-      "rank": 18,
+      "rank": 13,
       "path": "/items/sushiro-5311.html"
     },
     {
-      "rank": 19,
+      "rank": 14,
       "path": "/items/sushiro-5338.html"
     },
     {
-      "rank": 20,
+      "rank": 15,
       "path": "/items/sushiro-5344.html"
+    },
+    {
+      "rank": 16,
+      "path": "/items/uobei-5320.html"
+    },
+    {
+      "rank": 17,
+      "path": "/items/hamazushi-hz-2fbb74f104.html"
+    },
+    {
+      "rank": 18,
+      "path": "/items/hamazushi-hz-335e59c0d3.html"
+    },
+    {
+      "rank": 19,
+      "path": "/items/kurasushi-009113.html"
+    },
+    {
+      "rank": 20,
+      "path": "/items/sushiro-5443.html"
     }
   ]
 }

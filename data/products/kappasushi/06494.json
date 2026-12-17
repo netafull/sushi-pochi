@@ -32,17 +32,26 @@
   "label": "かっぱ寿司 メニュー",
   "url": "https://www.kappasushi.jp/menu2"
  },
- "allergens": null,
+ "allergens": {
+  "contains": [
+   "えび"
+  ],
+  "partial": [],
+  "partial_meaning": null
+ },
  "allergen_source": {
+  "url": "https://www.kappasushi.jp/master_data/pdf/info_allergen.pdf",
   "label": "かっぱ寿司 メニュー別アレルゲン情報（公式PDF）",
-  "url": "https://www.kappasushi.jp/master_data/pdf/info_allergen.pdf"
+  "version": "2026-12-07",
+  "version_text": "2026年12月7日確認",
+  "fetched_at": "2026-12-18T07:10:46+09:00"
  },
  "allergen_note": null,
  "limited_kind": "期間限定ネタ",
  "stores_note": null,
  "official_url": "https://www.kappasushi.jp/menu2",
  "first_seen_at": "2026-12-17T07:10:42+09:00",
- "last_seen_at": "2026-12-17",
+ "last_seen_at": "2026-12-18",
  "status": "on_sale",
  "ended_observed_at": null,
  "missed_runs": 0,

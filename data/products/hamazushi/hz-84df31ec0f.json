@@ -71,7 +71,7 @@
  "stores_note": null,
  "official_url": "https://www.hamazushi.com/menu/",
  "first_seen_at": "2026-12-16T07:10:51+09:00",
- "last_seen_at": "2026-12-17",
+ "last_seen_at": "2026-12-18",
  "status": "on_sale",
  "ended_observed_at": null,
  "missed_runs": 0,
@@ -81,7 +81,7 @@
    "price": 176
   }
  ],
- "launch_search_runs": 2,
+ "launch_search_runs": 3,
  "period": {
   "start": null,
   "end": null,
