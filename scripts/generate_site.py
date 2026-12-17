@@ -274,7 +274,8 @@ def period_text(item: dict, detailed: bool = False) -> str:
     return s
 
 
-# カテゴリ名 -> アイコン(docs/assets/icons/cat/<slug>.svg)。未登録のカテゴリ・カテゴリなしは商品名から推定する
+# カテゴリ名 -> アイコン(docs/assets/icons/cat/<slug>.svg)。未登録のカテゴリ・カテゴリなしは商品名から推定し、
+# それでも決まらなければ「その他」(other.svg)にする（2026-12-17 オーナー決定。新発売ポチと揃えた）
 CATEGORY_ICONS = {
     "にぎり": "sushi", "にぎり一貫": "sushi", "ぐんかん・細巻": "sushi", "デザート": "sweets",
 }
@@ -288,12 +289,12 @@ ICON_LABELS = {
 }
 
 
-def category_icon(item: dict) -> tuple[str, str] | None:
-    """商品のアイコン (slug, 代替テキスト) を返す。決められなければ None(「その他」には逃がさない)。"""
+def category_icon(item: dict) -> tuple[str, str]:
+    """商品のアイコン (slug, 代替テキスト) を返す。決められなければ「その他」(other)。"""
     slug = CATEGORY_ICONS.get(item.get("category") or "")
     if not slug:
         slug = guess_icon(item.get("name"), "sushi")
-    return (slug, ICON_LABELS[slug]) if slug else None
+    return (slug, ICON_LABELS[slug]) if slug else ("other", ICON_LABELS["other"])
 
 
 def icon_img(item: dict, size: int) -> str:
