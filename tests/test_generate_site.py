@@ -763,11 +763,18 @@ class TestCategoryIcon(unittest.TestCase):
         # 回転寿司サイトでは、名前で別の種類と分からなければ寿司とみなす(推定の仕様)
         self.assertEqual(g.category_icon(item(category=None, name="ダブルス"))[0], "sushi")
 
-    def test_unguessable_gets_no_icon(self):
+    def test_unguessable_gets_other_icon(self):
+        # 推定できない商品も空にせず「その他」を出す（2026-12-17 オーナー決定。新発売ポチと同じ）
         with mock.patch.object(g, "guess_icon", return_value=None):
             card = g.render_card(item(category=None, name="???"))
-        self.assertNotIn("cat-icon", card)
-        self.assertNotIn("has-icon", card)
+            self.assertEqual(g.category_icon(item(category=None, name="???")), ("other", "その他"))
+        self.assertIn('<img class="cat-icon" src="/assets/icons/cat/other.svg"', card)
+        self.assertIn('class="item has-icon"', card)
+        self.assertTrue((g.DOCS / "assets" / "icons" / "cat" / "other.svg").is_file())
+
+    def test_every_product_has_icon(self):
+        for it in g.load_all_products():
+            self.assertIn('class="cat-icon"', g.render_card(it), it["name"])
 
     def test_item_page_has_larger_icon(self):
         h = g.render_item_page(item(category="にぎり", name="テスト"))
