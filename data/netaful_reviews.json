@@ -425,7 +425,13 @@
    }
   ]
  },
- "errors": [],
- "fetched_at": "2026-12-19T07:11:07+09:00",
+ "errors": [
+  "sushiro tag=None page=1: JSON解析失敗 Expecting value [13800バイト, text/html, 先頭: '<!DOCTYPE html> <html lang=\"en\"> <head>   <meta charset=\"utf8\">   <meta name=\"viewport\" content=\"width=device-width,init']: line 1 column 1 (char 0)",
+  "kurasushi tag=None page=1: JSON解析失敗 Expecting value [13718バイト, text/html, 先頭: '<!DOCTYPE html> <html lang=\"en\"> <head>   <meta charset=\"utf8\">   <meta name=\"viewport\" content=\"width=device-width,init']: line 1 column 1 (char 0)",
+  "hamazushi tag=None page=1: JSON解析失敗 Expecting value [13831バイト, text/html, 先頭: '<!DOCTYPE html> <html lang=\"en\"> <head>   <meta charset=\"utf8\">   <meta name=\"viewport\" content=\"width=device-width,init']: line 1 column 1 (char 0)",
+  "kappasushi tag=None page=1: JSON解析失敗 Expecting value [13861バイト, text/html, 先頭: '<!DOCTYPE html> <html lang=\"en\"> <head>   <meta charset=\"utf8\">   <meta name=\"viewport\" content=\"width=device-width,init']: line 1 column 1 (char 0)",
+  "uobei tag=None page=1: JSON解析失敗 Expecting value [13791バイト, text/html, 先頭: '<!DOCTYPE html> <html lang=\"en\"> <head>   <meta charset=\"utf8\">   <meta name=\"viewport\" content=\"width=device-width,init']: line 1 column 1 (char 0)"
+ ],
+ "fetched_at": "2026-12-20T07:20:54+09:00",
  "matches": {}
 }
