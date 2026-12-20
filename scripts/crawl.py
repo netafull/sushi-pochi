@@ -329,8 +329,11 @@ def burst_filter(chain: str, items: dict, baseline: set[str] | None, pending: di
     if baseline is None:  # 初回は対象外
         chain_pending.pop(BURST_KEY, None)
         return items
-    candidates = [pid for pid in items if pid not in baseline and load_product(chain, pid) is None]
-    limit = burst_threshold(chain, len(items))
+    # 定番(2026-12-20から)は新規候補に数えない(1回に作る件数に上限があり、初回導入で数百件が新規になるため)。
+    # 閾値の基準になる一覧の件数も、限定の品だけで数える(定番を含めると閾値が上がり、限定のID体系の変更で止まらない)
+    candidates = [pid for pid, e in items.items()
+                  if not e.get("regular") and pid not in baseline and load_product(chain, pid) is None]
+    limit = burst_threshold(chain, sum(1 for e in items.values() if not e.get("regular")))
     if len(candidates) <= limit:
         chain_pending.pop(BURST_KEY, None)
         return items
@@ -353,6 +356,110 @@ def burst_filter(chain: str, items: dict, baseline: set[str] | None, pending: di
         msg += f" [{days}日連続で保留中。運営者の判断が必要]"
     print(msg, file=sys.stderr)
     return {pid: e for pid, e in items.items() if load_product(chain, pid) is not None}
+
+
+# ---------------------------------------------------------------------------
+# 定番メニュー(2026-12-20から。ファミレスポチ・ファストフードポチと同じ方針)
+# ---------------------------------------------------------------------------
+# 期間限定・フェアに加えて、同じ取得データにある通常メニュー(定番)も記録する。目的は価格・カロリーの変遷を残すこと。
+#  ・区別は limited_kind="定番"。一覧の項目では entry["regular"]=True。開始日(launch_date)・終了予定は付けない。
+#  ・追加のリクエストは無い(限定の品を拾っている一覧・JSONの残りを読むだけ)。
+#  ・歯止め(burst_filter)の新規候補には数えない。代わりに、1回の巡回で新しく作る定番は
+#    regular_max_new_per_run(チェーン別は regular_max_new_per_run_by_chain)からその回の新規の限定件数を
+#    引いた分までにし、残りは翌日以降に回す(初回導入で数百件を一度に作らない)。
+#  ・同じIDが限定と定番の両方にあれば限定を優先する。記録済みの限定の品が定番として載っていたら
+#    (フェアが終わって通常メニューに残った)、同じレコードのまま種別を定番に切り替える。
+#    1回で切り替わる件数が regular_switch_max_per_run を超えたら、判定の崩れ(画像名の規則の変更等)を疑って
+#    その回は切り替えない(販売中の扱いは続ける)。逆に定番が限定として載ったら限定に戻す。
+#  ・定番が1件も読めなかった回は、記録済みの定番を終了判定から外して守る。記録済み・販売中の定番がある
+#    カテゴリが丸ごと読めなかった回は、構造変更の疑いとして終了判定をしない(ファミレスポチの 2026-12-06 の対応と同じ)。
+#  ・config の record_regular を false にすると、新しい定番の記録は止まる(記録済みの定番の追跡は続く)。
+REGULAR_KIND = "定番"
+
+
+def is_regular_record(product: dict) -> bool:
+    return product.get("limited_kind") == REGULAR_KIND
+
+
+def regular_enabled() -> bool:
+    return bool(CONFIG.get("record_regular", True))
+
+
+def regular_cap(chain: str, new_limited: int) -> int:
+    per = (CONFIG.get("regular_max_new_per_run_by_chain") or {}).get(chain, CONFIG.get("regular_max_new_per_run", 20))
+    return max(0, int(per) - new_limited)
+
+
+def on_sale_regulars(chain: str) -> list[dict]:
+    return [p for p in load_chain_products(chain) if is_regular_record(p) and p.get("status") == "on_sale"]
+
+
+def add_regulars(chain: str, entries: dict[str, dict], regulars: list[dict], st: dict) -> None:
+    """定番の項目(entry["regular"]=True、pid・category 付き)を entries に足す。限定と同じIDは限定を優先し、
+    定番どうしの重複は先の項目を採る。記録の無い定番は、上限(regular_cap)までだけ足す。"""
+    new_limited = sum(1 for pid in entries if load_product(chain, pid) is None)
+    cap = regular_cap(chain, new_limited)
+    made = 0
+    seen: set[str] = set()
+    for e in regulars:
+        pid = e["pid"]
+        if pid in entries or pid in seen:
+            continue
+        seen.add(pid)
+        if load_product(chain, pid) is None:
+            if not regular_enabled():
+                continue
+            made += 1
+            if made > cap:
+                st["regular_deferred"] = st.get("regular_deferred", 0) + 1
+                continue
+        entries[pid] = e
+    if st.get("regular_deferred"):
+        print(f"[info] {chain}: 新しい定番{made}件のうち{st['regular_deferred']}件は上限({cap}件)を超えたので翌日以降に回す",
+              file=sys.stderr)
+
+
+def regular_guard(chain: str, regulars: list[dict], entries: dict[str, dict]) -> tuple[bool, set[str]]:
+    """定番の読み取りの見張り。(終了判定をしてよいか, 終了判定で「まだ載っている」とみなすID) を返す。
+    ・定番が1件も読めなかった: 記録済みの定番を守る(限定の終了判定は続ける)
+    ・記録済み・販売中の定番があるカテゴリが丸ごと読めず、その品が他のカテゴリ・限定にも無い: 終了判定をしない"""
+    recorded = on_sale_regulars(chain)
+    if not recorded:
+        return True, set()
+    if not regulars:
+        print(f"[warn] {chain}: 定番が1件も読めない(この回は定番の終了判定をしない)", file=sys.stderr)
+        return True, {p["product_id"] for p in recorded}
+    read_cats = {e.get("category") or "" for e in regulars}
+    read_pids = {e["pid"] for e in regulars} | set(entries)
+    gone = sorted({p.get("category") or "" for p in recorded
+                   if (p.get("category") or "") not in read_cats and p["product_id"] not in read_pids})
+    if gone:
+        print(f"[warn] {chain}: 記録済みの定番があるカテゴリが読めない({'・'.join(gone)})(構造変更の疑い。"
+              "この回は終了判定をしない)", file=sys.stderr)
+        return False, set()
+    return True, set()
+
+
+def _recorded_regular(chain: str, pid: str) -> bool:
+    p = load_product(chain, pid)
+    return p is not None and is_regular_record(p)
+
+
+def make_regular(product: dict, today: str) -> None:
+    """記録済みの限定の品を定番に切り替える(フェアが終わって通常メニューに残った)。発売日などの値は消さずに残す
+    (表示では定番の開始日として出さない)。終了予定はもう当てはまらないので消す。"""
+    product["regular_since"] = today
+    product["limited_kind_before_regular"] = product.get("limited_kind")
+    product["limited_kind"] = REGULAR_KIND
+    product["planned_end_text"] = None
+    if product.get("period"):
+        product["period"] = None
+
+
+def make_limited(product: dict, kind: str) -> None:
+    """定番として記録した品が限定として載った。種別を限定に戻す。"""
+    product["limited_kind"] = kind
+    product.pop("regular_since", None)
 
 
 # ---------------------------------------------------------------------------
@@ -417,37 +524,61 @@ class Run:
         self.pending[self.chain][pid] = {"url": url, "reason": reason, "checked_at": self.now}
 
     def finish(self, entries: dict[str, dict], list_ok: bool, build, refresh=None, enrich=None,
-               present_extra: set[str] | None = None) -> None:
-        """entries({商品ID: 一覧の項目})を記録する。
+               present_extra: set[str] | None = None, limited_kind: str | None = None) -> None:
+        """entries({商品ID: 一覧の項目})を記録する。定番の項目は entry["regular"]=True(add_regulars で足す)。
 
         build(entry) -> 新規レコード(ネットワークに触らない。一覧の情報だけで作る)
         refresh(existing, entry) -> 既存レコードに一覧の最新の項目を反映(純粋な更新。変更があれば True)
         enrich(product, entry, is_new) -> 詳細の取得で栄養などを埋める(ネットワークに触れてよい。変更があれば True)
         present_extra: 記録対象ではないが「公式サイトにまだ載っている」ことを示すID(終了判定に足す)
+        limited_kind: 定番として記録した品が限定として載ったときに戻す種別(チェーンの限定の種別)
         """
         chain, st, today = self.chain, self.st, self.today
-        st["list_ok"] = bool(list_ok and entries)
-        st["limited_seen"] = len(entries)
-        if st["list_ok"] and not ratio_ok(chain, len(entries), today):
+        # 限定の品が1件も無い回は、従来どおり一覧が壊れた疑いとして終了判定をしない(定番だけでは信用しない)
+        n_limited = sum(1 for e in entries.values() if not e.get("regular"))
+        st["list_ok"] = bool(list_ok and n_limited)
+        st["limited_seen"] = n_limited
+        st["regular_seen"] = len(entries) - n_limited
+        # 急減の見張りは限定の件数で見る(これまでの list_state と同じ基準。定番の読み取りの崩れは regular_guard が見る)
+        if st["list_ok"] and not ratio_ok(chain, n_limited, today):
             st["list_ok"] = False
         baseline = baseline_for(chain)
         entries = burst_filter(chain, entries, baseline, self.pending, self.stats, today)
+        # 限定→定番の切り替えが一度に多すぎる回は、判定の崩れを疑って切り替えない
+        switching = [pid for pid, e in entries.items()
+                     if e.get("regular") and (p := load_product(chain, pid)) is not None and not is_regular_record(p)]
+        switch_max = int(CONFIG.get("regular_switch_max_per_run", 10))
+        hold_switch = len(switching) > switch_max
+        if hold_switch:
+            st["regular_switch_held"] = len(switching)
+            print(f"[WARNING] {chain}: 限定として記録した{len(switching)}件が一度に定番として載った(上限{switch_max}件)。"
+                  "判定の崩れの疑いがあるので、この回は種別を切り替えない", file=sys.stderr)
         for pid, e in entries.items():
             existing = load_product(chain, pid)
             is_new = existing is None
             if is_new:
                 product = build(e)
-                st["new_products"] += 1
+                key = "regular_created" if e.get("regular") else "new_products"  # 定番は「新規」の通知に数えない
+                st[key] = st.get(key, 0) + 1
                 changed = True
             else:
                 product = existing
                 relaunched = touch_seen(product, e.get("price"), e.get("price_max"), today)
                 if relaunched:
                     st["relaunched"] = st.get("relaunched", 0) + 1
-                if refresh:
+                if e.get("regular") and not is_regular_record(product):
+                    if hold_switch:
+                        e = {**e, "regular": False, "switch_held": True}
+                    else:
+                        make_regular(product, today)
+                        st["switched_to_regular"] = st.get("switched_to_regular", 0) + 1
+                elif not e.get("regular") and is_regular_record(product) and limited_kind:
+                    make_limited(product, limited_kind)
+                # 切り替えを見送った回は、種別も中身も今の記録のまま(最終確認日・価格の追跡だけ)
+                if refresh and not e.get("switch_held"):
                     refresh(product, e)
                 changed = True
-            if enrich is not None and not st["blocked"]:
+            if enrich is not None and not st["blocked"] and not e.get("switch_held"):
                 try:
                     enrich(product, e, is_new)
                 except BlockedError as ex:
@@ -782,6 +913,11 @@ def crawl_sushiro(getter, pending: dict, stats: dict, today: str | None = None) 
     entries: dict[str, dict] = {}
     for it in menu["items"]:
         entries[it["id"]] = {**it, "pid": it["id"], "price_max": None, "official_url": menu_url}
+    # 定番(2026-12-20から): 同じページの期間の注記が無い品目(フェア商品・ランチ・お持ち帰りのタブを除く)
+    regulars = [{**it, "pid": it["id"], "price_max": None, "official_url": menu_url, "regular": True}
+                for it in menu["regular"]]
+    complete, protect = regular_guard(chain, regulars, entries)
+    add_regulars(chain, entries, regulars, st)
 
     def news_loader():
         if not robots.allowed(parsers.SUSHIRO_BASE, SUSHIRO_NEWS_PATH):
@@ -795,13 +931,16 @@ def crawl_sushiro(getter, pending: dict, stats: dict, today: str | None = None) 
 
     def build(e):
         p = base_product(chain, e["pid"], e["name"], now, today)
-        p["limited_kind"] = "期間限定"
+        p["limited_kind"] = REGULAR_KIND if e.get("regular") else "期間限定"
         p["price_note"] = f"{store_label}の価格です。店舗により異なります"
         set_initial_price(p, e["price"], None, today)
         p["official_url"] = e["official_url"]
-        p["launch_date"] = e["period"]["start"]
-        p["launch_date_source"] = "menu_period"
-        set_period(p, e["period"]["start"], e["period"]["end"], e["period"]["sellout"], e["period"]["quantity"])
+        if e.get("regular"):
+            p["category"] = e["category"]
+        else:
+            p["launch_date"] = e["period"]["start"]
+            p["launch_date_source"] = "menu_period"
+            set_period(p, e["period"]["start"], e["period"]["end"], e["period"]["sellout"], e["period"]["quantity"])
         if e.get("takeout_ng"):
             p["stores_note"] = "お持ち帰り対象外"
         if e["kcal"] is not None:
@@ -814,12 +953,16 @@ def crawl_sushiro(getter, pending: dict, stats: dict, today: str | None = None) 
         return p
 
     def refresh(p, e):
-        # 期間の注記は延長・変更されることがある(公式の最新の表示を反映)。再登場した季は launch_date が空に戻っている
-        pr = e["period"]
-        if not p.get("launch_date"):
-            p["launch_date"] = pr["start"]
-            p["launch_date_source"] = "menu_period"
-        set_period(p, pr["start"], pr["end"], pr["sellout"], pr["quantity"])
+        if e.get("regular"):
+            p["category"] = e["category"]
+            p["stores_note"] = "お持ち帰り対象外" if e.get("takeout_ng") else None
+        else:
+            # 期間の注記は延長・変更されることがある(公式の最新の表示を反映)。再登場した季は launch_date が空に戻っている
+            pr = e["period"]
+            if not p.get("launch_date"):
+                p["launch_date"] = pr["start"]
+                p["launch_date_source"] = "menu_period"
+            set_period(p, pr["start"], pr["end"], pr["sellout"], pr["quantity"])
         if e["kcal"] is not None and not p.get("nutrition"):
             p["nutrition"] = {"kcal": e["kcal"]}
             p["nutrition_label"] = e["kcal_label"]
@@ -827,8 +970,8 @@ def crawl_sushiro(getter, pending: dict, stats: dict, today: str | None = None) 
             apply_nutrition(p, None, {"label": e["kcal_label"], "nutrition": {"kcal": e["kcal"]}}, today)
 
     def enrich(p, e, is_new):
-        if p.get("news_url"):
-            return
+        if p.get("news_url") or is_regular_record(p):
+            return  # 定番はお知らせの照合をしない
         keys = [k for k in pdf_tables.name_keys(p["name"]) if len(k) >= 5]
         if not keys:
             return
@@ -838,7 +981,7 @@ def crawl_sushiro(getter, pending: dict, stats: dict, today: str | None = None) 
                 p["news_title"], p["news_url"], p["news_date"] = n["title"], n["url"], n["date"]
                 return
 
-    run.finish(entries, True, build, refresh, enrich)
+    run.finish(entries, complete, build, refresh, enrich, present_extra=protect, limited_kind="期間限定")
 
 
 # ---------------------------------------------------------------------------
@@ -887,16 +1030,26 @@ def crawl_kurasushi(getter, pending: dict, stats: dict, today: str | None = None
     days = int((CONFIG.get("kurasushi") or {}).get("fair_window_days", 31))
     dates = [it["fair_date"] for it in menu["items"] if it.get("fair_date")]
     latest = datetime.date.fromisoformat(max(dates)) if dates else None
+    # 定番(2026-12-20から): フェアとして扱わない品(teiban 等の画像・窓の外の古い fair 画像で未記録・定番として記録済み)。
+    # 平日ランチ(時間帯の限定)は記録しない
     entries: dict[str, dict] = {}
+    regulars: list[dict] = []
     for it in menu["items"]:
-        if not it["limited"]:
+        if it["limited"]:
+            in_window = it["limited_by"] == "section" or bool(
+                it.get("fair_date") and latest and (latest - datetime.date.fromisoformat(it["fair_date"])).days <= days)
+            rec = load_product(chain, it["id"])
+            if in_window or (rec is not None and not is_regular_record(rec)):
+                entries[it["id"]] = {**it, "pid": it["id"], "price_max": None, "official_url": menu_url}
+                continue
+            if rec is None:
+                st["fair_outside_window"] = st.get("fair_outside_window", 0) + 1
+        if it.get("lunch"):
             continue
-        in_window = it["limited_by"] == "section" or bool(
-            it.get("fair_date") and latest and (latest - datetime.date.fromisoformat(it["fair_date"])).days <= days)
-        if not in_window and load_product(chain, it["id"]) is None:
-            st["fair_outside_window"] = st.get("fair_outside_window", 0) + 1
-            continue
-        entries[it["id"]] = {**it, "pid": it["id"], "price_max": None, "official_url": menu_url}
+        regulars.append({**it, "pid": it["id"], "price_max": None, "official_url": menu_url, "regular": True,
+                         "category": it.get("section")})
+    complete, protect = regular_guard(chain, regulars, entries)
+    add_regulars(chain, entries, regulars, st)
     tier = menu.get("price_tier")
     pdf = pdf_cfg(chain)
 
@@ -911,8 +1064,9 @@ def crawl_kurasushi(getter, pending: dict, stats: dict, today: str | None = None
     def build(e):
         p = base_product(chain, e["pid"], e["name"], now, today)
         p["category"] = e.get("section")
-        p["limited_kind"] = "フェア商品"
-        p["limited_by"] = e["limited_by"]
+        p["limited_kind"] = REGULAR_KIND if e.get("regular") else "フェア商品"
+        if not e.get("regular"):
+            p["limited_by"] = e["limited_by"]
         p["price_note"] = (f"［一皿{tier}円〜店舗］の価格です。店舗により異なります" if tier
                            else "店舗により価格が異なります")
         set_initial_price(p, e["price"], None, today)
@@ -936,7 +1090,7 @@ def crawl_kurasushi(getter, pending: dict, stats: dict, today: str | None = None
             elif p["nutrition"].get("kcal") != e["kcal"]:
                 apply_nutrition(p, None, {"label": None, "nutrition": {"kcal": e["kcal"]}}, today)
 
-    run.finish(entries, True, build, refresh, None)
+    run.finish(entries, complete, build, refresh, None, present_extra=protect, limited_kind="フェア商品")
 
 
 # ---------------------------------------------------------------------------
@@ -990,6 +1144,16 @@ def crawl_hamazushi(getter, pending: dict, stats: dict, today: str | None = None
                         "start": None if stale else s, "end": None if stale else e_, "period_stale": stale}
     st["regional_skipped"] = sum(len(v) for v in menu["regional"].values())
     all_names = [e["name"] for e in entries.values()]
+    # 定番(2026-12-20から): にぎり・肉握り・軍艦・贅沢握り・至福の一貫・サイド・デザート・アルコール・はまっこセット。
+    # IDは期間限定と同じく名前から作る(同じ名前なら期間限定から定番へ同じ記録のまま続く)
+    regulars = []
+    for sec in menu["regular"]:
+        for it in sec["items"]:
+            regulars.append({**it, "pid": parsers.stable_id("hz", it["name"]), "price_max": None,
+                             "official_url": menu_url, "start": None, "end": None, "regular": True,
+                             "category": sec["category"]})
+    complete, protect = regular_guard(chain, regulars, entries)
+    add_regulars(chain, entries, regulars, st)
     pdf = pdf_cfg(chain)
 
     def topics_loader():
@@ -1008,7 +1172,9 @@ def crawl_hamazushi(getter, pending: dict, stats: dict, today: str | None = None
 
     def build(e):
         p = base_product(chain, e["pid"], e["name"], now, today)
-        p["limited_kind"] = "期間限定"
+        p["limited_kind"] = REGULAR_KIND if e.get("regular") else "期間限定"
+        if e.get("regular"):
+            p["category"] = e["category"]
         p["price_note"] = "全国の価格（税込）です。一部店舗・北海道などでは価格が異なります"
         set_initial_price(p, e["price"], None, today)
         p["official_url"] = e["official_url"]
@@ -1034,6 +1200,9 @@ def crawl_hamazushi(getter, pending: dict, stats: dict, today: str | None = None
         if e.get("stores_note"):
             notes.append(e["stores_note"])
         p["stores_note"] = "／".join(notes) or None
+        if e.get("regular"):
+            p["category"] = e["category"]
+            return
         if e["start"] and not p.get("launch_date"):
             p["launch_date"] = e["start"]
             p["launch_date_source"] = "menu_period"
@@ -1041,6 +1210,8 @@ def crawl_hamazushi(getter, pending: dict, stats: dict, today: str | None = None
             set_period(p, e["start"], e["end"])
 
     def enrich(p, e, is_new):
+        if is_regular_record(p):
+            return  # 定番は発売日の照合をしない
         if needs_launch(p) and (is_new or int(p.get("launch_search_runs") or 0) < LAUNCH_SEARCH_RUNS_MAX):
             hit = find_launch(p["name"], press.get(), launch_ref(p), all_names)
             if hit:
@@ -1048,7 +1219,7 @@ def crawl_hamazushi(getter, pending: dict, stats: dict, today: str | None = None
             else:
                 p["launch_search_runs"] = int(p.get("launch_search_runs") or 0) + 1
 
-    run.finish(entries, True, build, refresh, enrich)
+    run.finish(entries, complete, build, refresh, enrich, present_extra=protect, limited_kind="期間限定")
 
 
 # ---------------------------------------------------------------------------
@@ -1108,6 +1279,25 @@ def crawl_kappasushi(getter, pending: dict, stats: dict, today: str | None = Non
                                "official_url": KAPPA_OFFICIAL_MENU,
                                "close_planned": None if (not close or close > far) else close}
     st["category_total"] = len(data["items"])
+    # 定番(2026-12-20から): 期間限定ネタ・お持ち帰り以外のカテゴリの品。終了日を過ぎた品は記録しない
+    # (記録済みなら期間限定と同じく、その日で終了にする)。開始日・終了予定は付けない
+    regulars = []
+    for it in data["regular"]:
+        close = it["close_date"]
+        if close and close < today:
+            expired.setdefault(it["code"], close)
+            continue
+        if it["release_date"] and it["release_date"] > today:
+            continue
+        if close and close <= far and not _recorded_regular(chain, it["code"]):
+            # 通常のカテゴリにあっても、終了日が1年以内の品は季節の品(蟹フェアのサイド・寒ぶり等)。定番にしない。
+            # 記録済みの定番に近い終了日が付いたときは、追跡を続ける(終了日を過ぎたら上の expired で終了)
+            st["regular_seasonal_skipped"] = st.get("regular_seasonal_skipped", 0) + 1
+            continue
+        regulars.append({**it, "pid": it["code"], "price": it["price_dine"], "price_max": None,
+                         "official_url": KAPPA_OFFICIAL_MENU, "close_planned": None, "regular": True})
+    complete, protect = regular_guard(chain, regulars, entries)
+    add_regulars(chain, entries, regulars, st)
     pdf = pdf_cfg(chain)
 
     def variants(e):
@@ -1119,6 +1309,9 @@ def crawl_kappasushi(getter, pending: dict, stats: dict, today: str | None = Non
         return out
 
     def apply_dates(p, e):
+        if e.get("regular"):
+            p["category"] = e["category"]
+            return  # 定番に開始日・終了予定は付けない
         if e["release_date"] and not p.get("launch_date"):
             p["launch_date"] = e["release_date"]
             p["launch_date_source"] = "official_json"
@@ -1126,7 +1319,7 @@ def crawl_kappasushi(getter, pending: dict, stats: dict, today: str | None = Non
 
     def build(e):
         p = base_product(chain, e["pid"], e["name"], now, today)
-        p["limited_kind"] = "期間限定ネタ"
+        p["limited_kind"] = REGULAR_KIND if e.get("regular") else "期間限定ネタ"
         p["price_note"] = "店内の税込価格。持ち帰りは税率が異なるため価格が異なります" if not e["dine_only"] \
             else "店内の税込価格です（この商品は店内飲食限定）"
         set_initial_price(p, e["price_dine"], None, today)
@@ -1161,7 +1354,8 @@ def crawl_kappasushi(getter, pending: dict, stats: dict, today: str | None = Non
         if e["kcal"] is not None and (not p.get("nutrition") or p["nutrition"].get("kcal") != e["kcal"]):
             apply_nutrition(p, None, {"label": None, "nutrition": {"kcal": e["kcal"]}}, today)
 
-    run.finish(entries, True, build, refresh, None, present_extra=set(expired))
+    run.finish(entries, complete, build, refresh, None, present_extra=set(expired) | protect,
+               limited_kind="期間限定ネタ")
     # 記録済みで、公式の終了日(close_date)を過ぎた商品は、その日で終了にする(一覧から消えるのを待たない)
     for pid, close in expired.items():
         p = load_product(chain, pid)
@@ -1245,6 +1439,23 @@ def crawl_uobei(getter, pending: dict, stats: dict, today: str | None = None) ->
                              "close_planned": None if (not end or end > far) else end}
     st["menu_total"] = data["n_products"]
     st["fair_total"] = len(data["items"])
+    # 定番(2026-12-20から): 魚べいのフェアでない品。終了日・開始日の扱いはフェアと同じ。開始日・終了予定は付けない
+    regulars = []
+    for it in data["regular"]:
+        end = it["end_date"]
+        if end and end < today:
+            expired.setdefault(it["id"], end)
+            continue
+        if it["start_date"] and it["start_date"] > today:
+            continue
+        if end and end <= far and not _recorded_regular(chain, it["id"]):
+            # 終了日が1年以内の品は季節の品とみなし、定番にしない(かっぱ寿司と同じ考え方)
+            st["regular_seasonal_skipped"] = st.get("regular_seasonal_skipped", 0) + 1
+            continue
+        regulars.append({**it, "pid": it["id"], "price_max": None, "official_url": UOBEI_OFFICIAL_MENU,
+                         "close_planned": None, "regular": True})
+    complete, protect = regular_guard(chain, regulars, entries)
+    add_regulars(chain, entries, regulars, st)
     pdf = pdf_cfg(chain)
 
     def variants(e):
@@ -1260,6 +1471,8 @@ def crawl_uobei(getter, pending: dict, stats: dict, today: str | None = None) ->
         return out if len({v["price"] for v in out}) > 1 else []
 
     def apply_dates(p, e):
+        if e.get("regular"):
+            return  # 定番に開始日・終了予定は付けない
         if e["start_date"] and not p.get("launch_date"):
             p["launch_date"] = e["start_date"]
             p["launch_date_source"] = "official_json"
@@ -1268,7 +1481,7 @@ def crawl_uobei(getter, pending: dict, stats: dict, today: str | None = None) ->
     def build(e):
         p = base_product(chain, e["pid"], e["name"], now, today)
         p["category"] = e.get("category")
-        p["limited_kind"] = "フェア商品"
+        p["limited_kind"] = REGULAR_KIND if e.get("regular") else "フェア商品"
         p["price_note"] = "通常店舗の税込価格です。店舗タイプ（都心型・超都心型）により価格が異なります"
         set_initial_price(p, e["price"], None, today)
         if variants(e):
@@ -1305,7 +1518,8 @@ def crawl_uobei(getter, pending: dict, stats: dict, today: str | None = None) ->
         if e["kcal"] is not None and (not p.get("nutrition") or p["nutrition"].get("kcal") != e["kcal"]):
             apply_nutrition(p, None, {"label": None, "nutrition": {"kcal": e["kcal"]}}, today)
 
-    run.finish(entries, True, build, refresh, None, present_extra=set(expired))
+    run.finish(entries, complete, build, refresh, None, present_extra=set(expired) | protect,
+               limited_kind="フェア商品")
     # 記録済みで、公式の終了日(end_date)を過ぎた商品は、その日で終了にする(一覧から消えるのを待たない)
     for pid, close in expired.items():
         p = load_product(chain, pid)
@@ -1476,7 +1690,8 @@ def main(argv: list[str] | None = None) -> int:
         print(
             f"{chain}: 一覧等{s.get('list_requests', 0)}件 / 詳細{s.get('detail_requests', 0)}件 "
             f"(リクエスト計{getter.counts.get(chain, 0)}) / 記録対象として一覧に居た{s.get('limited_seen', 0)}件 "
-            f"/ 新規{s.get('new_products', 0)}件 / 終了観測{s.get('ended', 0)}件 / 失敗{s.get('failed', 0)}件 "
+            f"/ 新規{s.get('new_products', 0)}件 / 定番 一覧{s.get('regular_seen', 0)}件・新規{s.get('regular_created', 0)}件"
+            f"・翌日以降{s.get('regular_deferred', 0)}件 / 終了観測{s.get('ended', 0)}件 / 失敗{s.get('failed', 0)}件 "
             f"/ 一覧取得={'全部成功' if s.get('list_ok') else '一部失敗'} "
             f"/ ブロック={'あり' if s.get('blocked') else 'なし'}"
             + (f" / 例外={s['error']}" if s.get("error") else "")

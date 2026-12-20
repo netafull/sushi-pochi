@@ -192,7 +192,15 @@ def has_asset(name: str) -> bool:
     return (DOCS / "assets" / name).is_file()
 
 
+def is_regular(item: dict) -> bool:
+    """定番メニューとして記録した商品か(2026-12-20から)。"""
+    return item.get("limited_kind") == "定番"
+
+
 def load_all_products() -> list[dict]:
+    """記録済みの商品を全部読む(定番も含む)。表示先の振り分けは main で行う
+    (定番はトップ・アーカイブには混ぜず、チェーン別ページの「定番メニュー」の節・
+    商品ページ・検索・サイトマップにだけ出す。ファミレスポチ・ファストフードポチと同じ方針)。"""
     items = []
     for chain in CHAIN_NAME:
         d = PRODUCTS / chain
@@ -256,7 +264,11 @@ def period_text(item: dict, detailed: bool = False) -> str:
     start = item.get("launch_date")
     listed = listed_date(item)
     first = season_observed_start(item)
-    if start:
+    if is_regular(item):
+        # 定番は記録開始日で出す。フェアから切り替わった商品は開始日が残っているが、
+        # それを発売日のように出さない(値は消さずに残す)
+        head = f"{first}（記録開始日）"
+    elif start:
         head = start
     elif listed:
         head = f"{listed}（公式サイト掲載日）"
@@ -313,7 +325,7 @@ def render_card(item: dict, rank: int | None = None) -> str:
     review_html = '<div class="review-badge">レビューあり</div>' if item_reviews(item) else ""
     status = "ended" if is_ended(item) else "on_sale"
     status_html = '<span class="st st-ended">終了</span>' if is_ended(item) else '<span class="st st-on">販売中</span>'
-    kind = item.get("limited_kind") or ""
+    kind = "定番" if is_regular(item) else (item.get("limited_kind") or "")
     rank_html = f'<div class="rank-no">{rank}位</div>\n  ' if rank else ""
     icon = icon_img(item, 32)
     inner = f"""{rank_html}<div class="badge">{esc(chain_name)}</div>{status_html}
@@ -365,6 +377,10 @@ h2, h1.pt { font-size: 18px; padding-left: 10px; border-left: 4px solid var(--ac
 .sort-bar select, .sort-bar input { font-size: 13px; padding: 5px 8px; border-radius: 6px;
   border: 1px solid var(--line); background: var(--card); color: var(--text); font-family: inherit; }
 .chain-group h3 { font-size: 15px; margin: 18px 0 8px; padding-left: 8px; border-left: 4px solid var(--line); }
+.regular-menu { margin-top: 28px; }
+.regular-menu h2 { font-size: 17px; margin: 0 0 6px; }
+.regular-menu .lead { color: var(--muted); font-size: 13px; margin-bottom: 4px; }
+.regular-menu h3 { font-size: 15px; margin: 18px 0 8px; padding-left: 8px; border-left: 4px solid var(--line); }
 .grid { display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); }
 .item { display: block; background: var(--card); border: 1px solid var(--line);
   border-radius: 10px; padding: 12px; text-decoration: none; }
@@ -901,17 +917,36 @@ def breadcrumb_nav(trail: list[tuple[str, str]]) -> str:
     return '<nav class="crumbs" aria-label="パンくずリスト">' + " &gt; ".join(parts) + "</nav>"
 
 
+def render_regular_section(chain: dict, items: list[dict]) -> str:
+    """チェーン別ページの「定番メニュー(N品)」。期間限定ネタの一覧の後ろに、カテゴリごとに並べる
+    (ファミレスポチ・ファストフードポチと同じ形)。ここのカードは並び替え・絞り込みの対象にしない。"""
+    if not items:
+        return ""
+    groups: dict[str, list[dict]] = {}
+    for it in items:
+        groups.setdefault(it.get("category") or "その他", []).append(it)
+    parts = []
+    for name in sorted(groups):
+        group = sorted(groups[name], key=lambda it: (nfkc(it.get("name")), str(it["product_id"])))
+        parts.append(f'<h3>{esc(name)}（{len(group)}品）</h3>\n<div class="grid">\n'
+                     + "\n".join(render_card(it) for it in group) + "\n</div>")
+    return (f'<section class="regular-menu" id="regular">\n<h2>定番メニュー（{len(items)}品）</h2>\n'
+            f'<p class="lead">定番メニューは記録を始めた日から、価格の変わった日を残しています。</p>\n'
+            + "\n".join(parts) + "\n</section>")
+
+
 def render_grid_page(title: str, description: str, items: list[dict], canonical: str,
                       show_filters: bool = True, review_chain: str | None = None,
                       status_filter: bool = False, default_status: str = "all",
                       empty_text: str = "商品がありません。", extra_head: str = "",
-                      crumbs: list[tuple[str, str]] | None = None) -> str:
+                      crumbs: list[tuple[str, str]] | None = None, after_body: str = "") -> str:
     # crumbs: パンくずの trail（JSON-LD と同じもの）。渡すと見えるパンくずをタイトルの下に出す
     nav = breadcrumb_nav(crumbs) if crumbs else ""
     navline = (nav + "\n") if nav else ""   # パンくずが無いページでは空白行も出さない（従来の出力と完全一致させる）
     reviews_section = render_review_cards("ネタフルの最新レビュー", latest_reviews(review_chain, 5))
     if not items:
-        body = f"<h1 class='pt'>{esc(title)}</h1>{nav}<p class='empty'>{esc(empty_text)}</p>\n{reviews_section}"
+        body = (f"<h1 class='pt'>{esc(title)}</h1>{nav}<p class='empty'>{esc(empty_text)}</p>\n"
+                + (f"{after_body}\n" if after_body else "") + reviews_section)
         return page_shell(title, description, body, canonical, extra_head=extra_head)
     filters = filter_bar(status_filter, default_status) if show_filters else ""
     on = sum(1 for it in items if not is_ended(it))
@@ -919,7 +954,7 @@ def render_grid_page(title: str, description: str, items: list[dict], canonical:
     body = f"""<h1 class="pt">{esc(title)} ({count_text})</h1>
 {navline}{filters}
 {render_grouped(items)}
-{render_ad_template() if show_filters else ""}
+{after_body + chr(10) if after_body else ""}{render_ad_template() if show_filters else ""}
 {SORT_JS if show_filters else ""}
 {reviews_section}"""
     return page_shell(title, description, body, canonical, header_ad=True, extra_head=extra_head)
@@ -1111,7 +1146,7 @@ def render_chains_top() -> str:
     links = "\n".join(f'<a href="/chains/{c["slug"]}/">{esc(c["name"])}</a>' for c in CHAINS)
     trail = [("トップ", CONFIG.get("site_url", "")), ("チェーン一覧", CONFIG.get("site_url", "") + "chains/")]
     body = f'<h1 class="pt">チェーン一覧</h1>{breadcrumb_nav(trail)}<div class="chainlist">{links}</div>'
-    return page_shell("チェーン一覧", f"{CHAIN_LIST_TEXT}の期間限定ネタ一覧", body,
+    return page_shell("チェーン一覧", f"{CHAIN_LIST_TEXT}の期間限定ネタと定番メニューの一覧", body,
                        CONFIG.get("site_url", "") + "chains/",
                        extra_head=breadcrumb_ld(trail))
 
@@ -1240,7 +1275,8 @@ def seo_title(item: dict) -> str:
 def seo_description(item: dict) -> str:
     chain_name = CHAIN_NAME.get(item["chain"], item["chain"])
     nut = item.get("nutrition") or {}
-    bits = [f"{chain_name}の{item.get('limited_kind') or 'メニュー'}「{item['name']}」"]
+    kind = "定番メニュー" if is_regular(item) else (item.get('limited_kind') or 'メニュー')
+    bits = [f"{chain_name}の{kind}「{item['name']}」"]
     if nut.get("kcal") is not None:
         bits.append(f"{nut['kcal']:g}kcal")
     price = fmt_price(item)
@@ -1274,7 +1310,8 @@ def jp_date(iso: str) -> str:
 def render_facts(item: dict) -> str:
     """基本情報の表(販売期間・いつまで・カテゴリ・取り扱い)。無い項目は行ごと出さない。"""
     rows = [("販売期間", period_text(item, detailed=True))]
-    if not is_ended(item) and not item.get("planned_end_text") and not (item.get("period") or {}).get("end"):
+    if (not is_regular(item) and not is_ended(item) and not item.get("planned_end_text")
+            and not (item.get("period") or {}).get("end")):
         # 終了日の公式発表が無いまま販売中の商品は、その旨を明示する(2026-12-04のオーナー決定)。
         # 終了日や「完売次第終了」等がある商品は販売期間の行に(終了予定:…)として出るので、ここには出さない
         rows.append(("いつまで", "公式発表が見当たりません"))
@@ -1292,6 +1329,12 @@ def render_notes(item: dict) -> str:
     chain = item["chain"]
     if not item.get("price_note"):  # 価格の直下に出ていれば繰り返さない
         notes.append(esc(price_scope_text(chain)))
+    if is_regular(item):
+        notes.append(f"定番メニューとして記録しています。記録を始めた日（{esc(season_observed_start(item))}）から、"
+                     "毎日の巡回で価格などを確認しています。発売日ではありません。")
+        if is_ended(item) and item.get("ended_basis") != "official_close_date":
+            notes.append("販売終了は、公式サイトの一覧から消えたことを連続で確認した日です。店頭ではまだ販売していることもあります。")
+        return "".join(f"<p class='note'>{n}</p>" for n in notes)
     if not item.get("launch_date"):
         notes.append("発売日は不明のため、記録を始めた日から表示しています。")
     if is_ended(item) and item.get("ended_basis") != "official_close_date":
@@ -1384,7 +1427,7 @@ def render_item_page(item: dict) -> str:
     if price and item.get("price_note"):
         price_note = f"<br><small>{esc(item['price_note'])}</small>"
     status_label = "販売終了（公式サイトの一覧から消えています）" if is_ended(item) else "販売中"
-    kind = item.get("limited_kind")
+    kind = "定番" if is_regular(item) else item.get("limited_kind")
     kind_html = (f"<div class='tags'><span>{esc(kind)}</span><span>{esc(status_label.split('（')[0])}</span></div>"
                  if kind else "")
     relaunch = ""
@@ -1483,12 +1526,16 @@ def generate_sitemap(items: list[dict], months: list[str]) -> str:
 
 
 def main() -> int:
-    items = load_all_products()
+    # 定番は、トップ・アーカイブ・チェーン別の期間限定ネタの一覧には混ぜない。
+    # チェーン別ページの「定番メニュー」の節・商品ページ・検索・サイトマップにだけ出す
+    all_items = load_all_products()
+    items = [it for it in all_items if not is_regular(it)]
+    regular_items = [it for it in all_items if is_regular(it)]
     DOCS.mkdir(parents=True, exist_ok=True)
 
     # アクセスランキング。0件なら欄もページもリンクも出さない(前回のページが残っていれば消す)。
-    # 対象は販売中の商品ページ(終了したネタは落とす)
-    ranking_entries, ranking_period = build_ranking(items)
+    # 対象は販売中の商品ページ(期間限定・定番。終了したネタは落とす)
+    ranking_entries, ranking_period = build_ranking(all_items)
     set_ranking(ranking_entries, ranking_period)
     if RANKING:
         (DOCS / "ranking").mkdir(parents=True, exist_ok=True)
@@ -1544,15 +1591,16 @@ def main() -> int:
                                       (c["name"], CONFIG.get("site_url", "") + f"chains/{c['slug']}/")]),
             crumbs=[("トップ", CONFIG.get("site_url", "")),
                     (c["name"], CONFIG.get("site_url", "") + f"chains/{c['slug']}/")],
+            after_body=render_regular_section(c, [it for it in regular_items if it["chain"] == c["slug"]]),
         )
         (cdir / "index.html").write_text(page, encoding="utf-8")
 
     (DOCS / "items").mkdir(parents=True, exist_ok=True)
-    for it in items:
+    for it in all_items:
         (DOCS / item_url(it)).write_text(render_item_page(it), encoding="utf-8")
 
     # 商品削除などで不要になった旧itemページ(オーファン)を掃除する
-    valid_item_files = {(DOCS / item_url(it)).name for it in items}
+    valid_item_files = {(DOCS / item_url(it)).name for it in all_items}
     stale_items = 0
     for f in (DOCS / "items").glob("*.html"):
         if f.name not in valid_item_files:
@@ -1560,9 +1608,9 @@ def main() -> int:
             stale_items += 1
 
     (DOCS / "search-index.json").write_text(
-        json.dumps(build_search_index(items), ensure_ascii=False), encoding="utf-8"
+        json.dumps(build_search_index(all_items), ensure_ascii=False), encoding="utf-8"
     )
-    (DOCS / "sitemap.xml").write_text(generate_sitemap(items, months), encoding="utf-8")
+    (DOCS / "sitemap.xml").write_text(generate_sitemap(all_items, months), encoding="utf-8")
     (DOCS / "robots.txt").write_text(generate_robots(), encoding="utf-8")
     (DOCS / "CNAME").write_text(
         CONFIG.get("site_url", "").replace("https://", "").strip("/") + "\n", encoding="utf-8"
@@ -1571,7 +1619,7 @@ def main() -> int:
 
     print(
         f"generated: index.html, {len(months)} archive months, {len(CHAINS)} chain pages, "
-        f"{len(items)} item pages, sitemap.xml, search-index.json"
+        f"{len(all_items)} item pages, sitemap.xml, search-index.json"
         + (f" / removed {stale_items} stale item pages" if stale_items else "")
         + (f" / removed {stale_months} stale archive dirs" if stale_months else "")
     )

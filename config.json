@@ -380,5 +380,8 @@
  },
  "kurasushi": {
   "fair_window_days": 31
- }
+ },
+ "record_regular": true,
+ "regular_max_new_per_run": 20,
+ "regular_switch_max_per_run": 10
 }
