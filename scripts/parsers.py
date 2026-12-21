@@ -219,12 +219,37 @@ def parse_sushiro_period(annotation: str | None, ref: datetime.date) -> dict | N
             "quantity": (q.group(1) + re.sub(r"\s+", "", q.group(2))) if q else None}
 
 
+# 定番として読まないタブ。フェア商品(期間の注記が無い品は「通常販売商品」のおすすめ掲載)・
+# 平日ランチ(時間帯の限定)・お持ち帰り(店内と別のメニュー)は対象外(2026-12-20)
+SUSHIRO_REGULAR_SKIP_TABS = ("フェア商品", "ランチ", "お持ち帰りメニュー")
+
+
+def sushiro_tab_of_items(html: str) -> dict[str, str]:
+    """カテゴリのタブ(category-tab__item)と、その下のスライド(swiper-slide)の並びを対応させ、
+    品目ID(data-target) -> タブ名 を返す。タブとスライドの数が合わない・見つからないときは空(構造変更の疑い)。
+    同じIDが複数のタブにあれば、先のタブを採る。"""
+    tabs = [clean_text(x) for x in re.findall(r'class="[^"]*category-tab__item__\d+[^"]*"[^>]*>(.*?)</div>', html, re.S)]
+    c = html.find("swiper-container")
+    if not tabs or c < 0:
+        return {}
+    slides = re.split(r'<div class="swiper-slide">', html[c:])[1:]
+    if len(slides) != len(tabs):
+        return {}
+    out: dict[str, str] = {}
+    for tab, seg in zip(tabs, slides):
+        for iid in re.findall(r'<div data-target="(\d+)" class="menu-item', seg):
+            out.setdefault(iid, tab)
+    return out
+
+
 def parse_sushiro_menu(html: str, ref: datetime.date) -> dict:
-    """店舗別メニュー /menu/menu_detail/?s_id=N -> {"store_name","items":[...],"total"}。
+    """店舗別メニュー /menu/menu_detail/?s_id=N -> {"store_name","items":[...],"regular":[...],"total"}。
 
     items は期間の注記([M/D(曜)～…])が付いた品目だけ。品目の形:
       {"id","name","price","kcal","kcal_label","period":{"start","end","sellout","quantity"},"takeout_ng"}
-    ページには各品目が2回(PC用・SP用)出るので data-target で重複を除く。品目ブロックが1つも無ければ ValueError。
+    regular は定番(2026-12-20から): 期間の注記が無く、SUSHIRO_REGULAR_SKIP_TABS 以外のタブにある品目。
+      {"id","name","price","kcal","kcal_label","category"(タブ名),"takeout_ng"}。タブが読めなければ空。
+    ページには各品目が2回(PC用・SP用)出ることがあるので data-target で重複を除く。品目ブロックが1つも無ければ ValueError。
     説明文・画像は読み取らない。"""
     parts = re.split(r'<div data-target="(\d+)" class="menu-item[^"]*">', html)
     if len(parts) < 3:
@@ -234,8 +259,10 @@ def parse_sushiro_menu(html: str, ref: datetime.date) -> dict:
     if title:
         m = re.match(r"\s*(.+?)のメニュー", clean_text(title.group(1)))
         store = m.group(1).strip() if m else None
+    tab_of = sushiro_tab_of_items(html)
     seen: set[str] = set()
     items = []
+    regular = []
     total = 0
     for i in range(1, len(parts), 2):
         iid = parts[i]
@@ -250,12 +277,17 @@ def parse_sushiro_menu(html: str, ref: datetime.date) -> dict:
         price = parse_yen(_div_inner(block, "menu-item__price"))
         ann = _div_inner(block, "menu-item__annotation")
         period = parse_sushiro_period(ann, ref) if ann else None
-        if not period:
-            continue
         kcal, kcal_label = _kcal_of(_div_inner(block, "menu-item__calorie"))
+        takeout_ng = "お持ち帰り対象外" in clean_text(ann)
+        if not period:
+            tab = tab_of.get(iid)
+            if tab and tab not in SUSHIRO_REGULAR_SKIP_TABS:
+                regular.append({"id": iid, "name": name, "price": price, "kcal": kcal, "kcal_label": kcal_label,
+                                "category": tab, "takeout_ng": takeout_ng})
+            continue
         items.append({"id": iid, "name": name, "price": price, "kcal": kcal, "kcal_label": kcal_label,
-                      "period": period, "takeout_ng": "お持ち帰り対象外" in clean_text(ann)})
-    return {"store_name": store, "items": items, "total": total}
+                      "period": period, "takeout_ng": takeout_ng})
+    return {"store_name": store, "items": items, "regular": regular, "total": total}
 
 
 def parse_sushiro_news(html: str, base: str = SUSHIRO_BASE) -> list[dict]:
@@ -302,10 +334,20 @@ def _image_date(src: str | None) -> str | None:
         return None
 
 
+def _kura_is_lunch(name: str, src: str | None) -> bool:
+    """平日ランチ(11時〜15時)の品。画像名の「lunch」の区切り、または名前の「ランチ」「【平日…限定】」で見分ける
+    (定番として記録しない。期間ではなく時間帯の限定のため)。画像名は判定にだけ使い、保存しない。"""
+    base = (src or "").rsplit("/", 1)[-1].lower()
+    if "lunch" in re.split(r"[_\-.]", base):
+        return True
+    n = unicodedata.normalize("NFKC", name or "")
+    return n.startswith("ランチ") or bool(re.search(r"【平日[^】]*限定】", n))
+
+
 def parse_kura_menu(html: str) -> dict:
     """/menu/ -> {"items":[...],"price_tier"}。商品ブロック <div id="menu-008831"> を全部読む。
 
-    品目: {"id","name","price","kcal","area","takeout","section","limited","limited_by"}
+    品目: {"id","name","price","kcal","area","takeout","section","limited","lunch","limited_by"}
       limited: 「フェア」「期間限定」「季節限定」の見出しのセクションに属する、またはその商品の画像名に fair の区切りがある。
       limited_by: "section" | "image" | None
     ブロックが1つも無ければ ValueError。説明文・画像は返さない。"""
@@ -350,6 +392,7 @@ def parse_kura_menu(html: str) -> dict:
         by_image = _image_is_fair(img.group(1) if img else None)
         items.append({"id": iid, "name": name, "price": price, "kcal": kcal, "area": area, "takeout": takeout,
                       "section": section, "limited": by_section or by_image,
+                      "lunch": _kura_is_lunch(name, img.group(1) if img else None),
                       "fair_date": _image_date(img.group(1)) if (img and by_image) else None,
                       "limited_by": "section" if by_section else ("image" if by_image else None)})
     return {"items": items, "price_tier": int(tier.group(1)) if tier else None}
@@ -425,10 +468,20 @@ def _hama_items(seg: str) -> list[dict]:
     return items
 
 
+# 定番として読むセクション(2026-12-20から)と、見出し画像の alt が取れないときの名前。
+# 地域限定(anchor-limited-*・anchor-local)とお持ち帰り(anchor-takeout*)は読まない
+HAMA_REGULAR_SECTIONS = {
+    "anchor-nigiri": "にぎり", "anchor-nikunigiri": "肉握り", "anchor-gunkan": "軍艦・細巻き・その他",
+    "anchor-zeitaku": "贅沢握り・三種盛り", "anchor-shifuku": "至福の一貫", "anchor-side": "サイドメニュー",
+    "anchor-dessert": "デザート・ドリンク", "anchor-alcohol": "アルコール", "anchor-kids": "はまっこセット",
+}
+
+
 def parse_hamazushi_menu(html: str) -> dict:
-    """/menu/ -> {"limited":[...],"regional":{地域名:[...]}}。
+    """/menu/ -> {"limited":[...],"regional":{地域名:[...]},"regular":[{"category","items":[...]}]}。
 
     期間限定は id="anchor-limited" のセクション、地域限定は id="anchor-limited-hokkaido" 等のセクション。
+    定番は HAMA_REGULAR_SECTIONS のセクション(名前は見出し画像の alt。無ければ既定の名前)。
     HTMLコメントの中の旧商品は読まない。期間限定のセクションが無ければ ValueError(構造変更の疑い)。
     品目: {"name","price"(税込),"takeout_ng","stores_note","period_raw"}"""
     t = re.sub(r"<!--.*?-->", "", html, flags=re.S)
@@ -446,7 +499,14 @@ def parse_hamazushi_menu(html: str) -> dict:
         seg = spans.get(f"anchor-limited-{slug}")
         if seg:
             regional[label] = _hama_items(seg)
-    return {"limited": limited, "regional": regional}
+    regular = []
+    for aid, default in HAMA_REGULAR_SECTIONS.items():
+        seg = spans.get(aid)
+        if not seg:
+            continue
+        h = re.search(r'<h2[^>]*>.*?alt="([^"]*)"', seg, re.S)
+        regular.append({"category": (clean_text(h.group(1)) if h else "") or default, "items": _hama_items(seg)})
+    return {"limited": limited, "regional": regional, "regular": regular}
 
 
 def hama_period_dates(period_raw: dict | None, ref: datetime.date) -> tuple[str | None, str | None]:
@@ -506,6 +566,7 @@ def parse_hama_topic(html: str, url: str) -> dict | None:
 KAPPA_BASE = "https://www.kappasushi.jp"
 KAPPA_LIMITED_CATEGORY = "期間限定ネタ"
 KAPPA_FAR_DAYS = 365  # 終了日がこれより先なら「終了予定なし」扱い(定番に 2028-01-12 のような遠い値が入っている)
+KAPPA_REGULAR_SKIP_PREFIX = "お持ち帰り"  # 定番として読まないカテゴリ(お持ち帰り：…のセット類)
 
 
 def _kappa_date(s: str | None) -> str | None:
@@ -519,11 +580,12 @@ def _kappa_int(v) -> int | None:
 
 
 def parse_kappa(menu_text: str, category_text: str, category_name: str = KAPPA_LIMITED_CATEGORY) -> dict:
-    """menulist.json と categorylist.json -> {"items":[...], "n_products"}。
+    """menulist.json と categorylist.json -> {"items":[...], "regular":[...], "n_products"}。
 
     category_name のカテゴリに属する商品を、終了済みのものも含めて返す(終わったかどうかは呼び出し側が日付で決める)。
     品目: {"code","name","price_dine","price_take","kcal","release_date","close_date","dine_only","stores_note"}
       price_dine = sell_price_tax10per(店内の税込)、price_take = sell_price_tax(持ち帰りの税込)。
+    regular は定番(他のカテゴリの品。品目の形は同じで "category" 付き。終了済みも含む)。
     構造が想定と違えば ValueError。説明文・画像のキー(comment の説明部分・image_url 等)は読み取らない。"""
     menu = json.loads(menu_text)
     cats = json.loads(category_text)
@@ -541,25 +603,49 @@ def parse_kappa(menu_text: str, category_text: str, category_name: str = KAPPA_L
         raise ValueError(f"カテゴリ「{category_name}」が見つかりません")
     items = []
     for code in cat["product_lists"]:
-        p = by_code.get(str(code))
-        if p is None:
+        it = _kappa_item(by_code.get(str(code)), str(code))
+        if it:
+            items.append(it)
+    # 定番(2026-12-20から): 期間限定ネタ・お持ち帰り以外のカテゴリの商品。期間限定ネタにもある品は除く。
+    # 複数のカテゴリにある品は、先のカテゴリ(categorylist.json の並び)を採る
+    limited_codes = {str(c) for c in cat["product_lists"]}
+    regular = []
+    seen: set[str] = set()
+    for c in brand:
+        if not isinstance(c, dict) or not isinstance(c.get("product_lists"), list):
             continue
-        name = clean_text(p.get("name"))
-        if not name:
+        cname = clean_text(c.get("category_name"))
+        if not cname or cname == category_name or cname.startswith(KAPPA_REGULAR_SKIP_PREFIX):
             continue
-        comment = unicodedata.normalize("NFKC", re.sub(r"<br\s*/?>", "\n", p.get("comment") or ""))
-        store_bits = [ln.strip().lstrip("※").strip() for ln in comment.split("\n")
-                      if re.search(r"店舗限定|限定販売|のみ販売|取り扱い", ln) and "店内飲食限定" not in ln]
-        cal = _kappa_int(p.get("cal"))
-        items.append({
-            "code": str(code), "name": name,
-            "price_dine": _kappa_int(p.get("sell_price_tax10per")), "price_take": _kappa_int(p.get("sell_price_tax")),
-            "kcal": float(cal) if cal else None,  # "0" や空は不明
-            "release_date": _kappa_date(p.get("release_date")), "close_date": _kappa_date(p.get("close_date")),
-            "dine_only": "店内飲食限定" in comment,
-            "stores_note": "／".join(store_bits)[:100] or None,
-        })
-    return {"items": items, "n_products": len(products)}
+        for code in c["product_lists"]:
+            code = str(code)
+            if code in limited_codes or code in seen:
+                continue
+            it = _kappa_item(by_code.get(code), code)
+            if it:
+                seen.add(code)
+                regular.append({**it, "category": cname})
+    return {"items": items, "regular": regular, "n_products": len(products)}
+
+
+def _kappa_item(p: dict | None, code: str) -> dict | None:
+    if p is None:
+        return None
+    name = clean_text(p.get("name"))
+    if not name:
+        return None
+    comment = unicodedata.normalize("NFKC", re.sub(r"<br\s*/?>", "\n", p.get("comment") or ""))
+    store_bits = [ln.strip().lstrip("※").strip() for ln in comment.split("\n")
+                  if re.search(r"店舗限定|限定販売|のみ販売|取り扱い", ln) and "店内飲食限定" not in ln]
+    cal = _kappa_int(p.get("cal"))
+    return {
+        "code": code, "name": name,
+        "price_dine": _kappa_int(p.get("sell_price_tax10per")), "price_take": _kappa_int(p.get("sell_price_tax")),
+        "kcal": float(cal) if cal else None,  # "0" や空は不明
+        "release_date": _kappa_date(p.get("release_date")), "close_date": _kappa_date(p.get("close_date")),
+        "dine_only": "店内飲食限定" in comment,
+        "stores_note": "／".join(store_bits)[:100] or None,
+    }
 
 
 # ---------------------------------------------------------------------------
@@ -570,6 +656,9 @@ UOBEI_BASE = "https://www.uobei.info"
 UOBEI_API_BASE = "https://api.uobei.info"
 UOBEI_FAIR_CATEGORY = "フェア商品"
 UOBEI_FAR_DAYS = 365  # 終了日がこれより先なら「終了予定なし」扱い(かっぱ寿司と同じ考え方)
+# 定番として読まないカテゴリ(名前にこの語を含む)。お持ち帰り・時間帯の限定は対象外。
+# 2026-12-20時点でこのVMからは公式APIを確認できていない(トークンが無い)ため、実データで要確認
+UOBEI_REGULAR_SKIP_WORDS = ("お持ち帰り", "テイクアウト", "ランチ")
 
 
 def _uobei_price(v) -> int | None:
@@ -584,12 +673,14 @@ def _uobei_flag(v) -> bool:
 
 
 def parse_uobei_menu(menu_text: str) -> dict:
-    """公式API /rcms-api/4/menu の応答 -> {"items":[...], "n_products"}。
+    """公式API /rcms-api/4/menu の応答 -> {"items":[...], "regular":[...], "n_products"}。
 
     グループ共通の全商品が返るので、魚べい(brand_uobei)のうち「フェア商品」を返す。
     フェアの判定は2条件: カテゴリ(contents_type_nm)が「フェア商品」、または備考(note)に
     「【フェア商品】」と明記されている(通常カテゴリのままフェア扱いの品が混ざるため)。
     終了済み・販売前の品も含めて返す(終わったかどうかは呼び出し側が start_date / end_date で決める)。
+    regular は定番(2026-12-20から): 魚べいのフェアでない品(カテゴリ名が空・UOBEI_REGULAR_SKIP_WORDS を含むものは除く)。
+    品目の形は同じで、category はカテゴリ名。
     品目: {"id","name","price","price_city","price_super","kcal","start_date","end_date",
            "category","takeout_ng","stores_note"}
       price = 通常店舗の税込。price_city / price_super は都心型・超都心型店舗の税込(無い品は None)。
@@ -600,6 +691,7 @@ def parse_uobei_menu(menu_text: str) -> dict:
     if not isinstance(lst, list):
         raise ValueError("menu API の構造が想定と違います(list がありません)")
     items = []
+    regular = []
     for p in lst:
         if not isinstance(p, dict) or p.get("topics_id") is None or "subject" not in p:
             raise ValueError("menu API の商品に topics_id / subject がありません")
@@ -607,7 +699,8 @@ def parse_uobei_menu(menu_text: str) -> dict:
             continue
         note = unicodedata.normalize("NFKC", p.get("note") or "")
         cat = clean_text(p.get("contents_type_nm"))
-        if cat != UOBEI_FAIR_CATEGORY and "【フェア商品】" not in note:
+        fair = cat == UOBEI_FAIR_CATEGORY or "【フェア商品】" in note
+        if not fair and (not cat or any(w in cat for w in UOBEI_REGULAR_SKIP_WORDS)):
             continue
         name = clean_text(p.get("subject"))
         if not name:
@@ -620,7 +713,7 @@ def parse_uobei_menu(menu_text: str) -> dict:
             if marker in note:
                 bits.append(label)
         takeout = p.get("takeout") if isinstance(p.get("takeout"), dict) else {}
-        items.append({
+        (items if fair else regular).append({
             "id": str(p["topics_id"]), "name": name,
             "price": _uobei_price(p.get("price")),
             "price_city": _uobei_price(p.get("city_center_type_store_price")),
@@ -631,7 +724,7 @@ def parse_uobei_menu(menu_text: str) -> dict:
             "takeout_ng": str(takeout.get("key")) == "2",
             "stores_note": "／".join(bits) or None,
         })
-    return {"items": items, "n_products": len(lst)}
+    return {"items": items, "regular": regular, "n_products": len(lst)}
 
 
 def parse_genki_safety_pdf_url(html: str) -> str | None:

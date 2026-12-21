@@ -167,11 +167,15 @@ KURA_SECTIONS = [
 
 
 class TestKura(unittest.TestCase):
-    def test_records_fair_items_only(self):
+    def test_records_fair_items_and_regulars_apart(self):
         with TempData():
             _, st = run_chain(crawl.crawl_kurasushi, kura_site(KURA_SECTIONS), "2026-11-03")
-            self.assertEqual(st["kurasushi"]["new_products"], 3)
-            self.assertIsNone(prod("kurasushi", "1"))
+            self.assertEqual(st["kurasushi"]["new_products"], 3)  # 定番は「新規」に数えない
+            self.assertEqual(st["kurasushi"]["regular_created"], 1)
+            r = prod("kurasushi", "1")  # teiban 画像の品は定番として記録する(2026-12-20から)
+            self.assertEqual((r["limited_kind"], r["category"], r["price"]), ("定番", "にぎり", 110))
+            self.assertIsNone(r.get("launch_date"))
+            self.assertNotIn("limited_by", r)
             p = prod("kurasushi", "2")
             self.assertEqual((p["price"], p["nutrition"], p["limited_kind"], p["category"]),
                              (110, {"kcal": 79.0}, "フェア商品", "にぎり"))
@@ -182,10 +186,25 @@ class TestKura(unittest.TestCase):
             self.assertEqual(q["stores_note"], "提供エリア：西日本・九州／お持ち帰り不可")
             self.assertEqual(q["limited_by"], "image")
 
-    def test_ended_when_fair_flag_disappears_twice(self):
+    def test_fair_item_left_on_the_menu_switches_to_regular(self):
+        # フェアの画像が外れて通常メニューに残った品は、同じ記録のまま定番に切り替わる(終了にしない)
         with TempData():
             run_chain(crawl.crawl_kurasushi, kura_site(KURA_SECTIONS), "2026-11-03")
             after = [("にぎり", [S.kura_item("1", "定番まぐろ"), S.kura_item("2", "テストこはだ", 110, "79kcal", fair=False),
+                                S.kura_item("3", "テスト西日本限定", 240, "161kcal", fair=True, area="西日本・九州", takeout="不可")]),
+                     ("デザート", [S.kura_item("4", "テスト芋", 140, "138kcal", fair=True)])]
+            for d in ("2026-11-20", "2026-11-21"):
+                _, st = run_chain(crawl.crawl_kurasushi, kura_site(after), d)
+            p = prod("kurasushi", "2")
+            self.assertEqual((p["status"], p["limited_kind"], p["regular_since"], p["limited_kind_before_regular"]),
+                             ("on_sale", "定番", "2026-11-20", "フェア商品"))
+            self.assertEqual(p["first_seen_at"][:10], "2026-11-03")  # 記録は続いている
+            self.assertEqual(st["kurasushi"]["ended"], 0)
+
+    def test_ended_when_item_disappears_twice(self):
+        with TempData():
+            run_chain(crawl.crawl_kurasushi, kura_site(KURA_SECTIONS), "2026-11-03")
+            after = [("にぎり", [S.kura_item("1", "定番まぐろ"),
                                 S.kura_item("3", "テスト西日本限定", 240, "161kcal", fair=True, area="西日本・九州", takeout="不可")]),
                      ("デザート", [S.kura_item("4", "テスト芋", 140, "138kcal", fair=True)])]
             run_chain(crawl.crawl_kurasushi, kura_site(after), "2026-11-20")
@@ -201,7 +220,9 @@ class TestKura(unittest.TestCase):
                                S.kura_item("3", "常設化した品", fair=True, date="260626"),
                                S.kura_item("4", "日付なし画像の品", fair=True, date="xxxxxx")])]
             _, st = run_chain(crawl.crawl_kurasushi, kura_site(first), "2026-11-03")
-            self.assertEqual(sorted(p["product_id"] for p in crawl.load_chain_products("kurasushi")), ["1", "2"])
+            # 窓の外の古いフェア画像で未記録の品は、フェアとしては記録せず定番として記録する(2026-12-20から)
+            recs = {p["product_id"]: p["limited_kind"] for p in crawl.load_chain_products("kurasushi")}
+            self.assertEqual(recs, {"1": "フェア商品", "2": "フェア商品", "3": "定番", "4": "定番"})
             self.assertEqual(st["kurasushi"]["fair_outside_window"], 2)
             # 次のフェアが来て、記録済みの品が窓を外れても、fair画像のまま載っている間は販売中
             nxt = [("にぎり", [S.kura_item("1", "新フェア品", fair=True, date="261030"),
@@ -212,7 +233,7 @@ class TestKura(unittest.TestCase):
             self.assertEqual(prod("kurasushi", "1")["status"], "on_sale")
             self.assertEqual(prod("kurasushi", "2")["status"], "on_sale")
             self.assertIsNotNone(prod("kurasushi", "9"))
-            self.assertIsNone(prod("kurasushi", "3"))
+            self.assertEqual(prod("kurasushi", "2")["limited_kind"], "フェア商品")  # fair画像のままなら切り替えない
             # 一覧から消えたら従来どおり2回で終了
             gone = [("にぎり", [S.kura_item("9", "次のフェア品", fair=True, date="261215")])]
             run_chain(crawl.crawl_kurasushi, kura_site(gone), "2026-12-17")
@@ -486,7 +507,7 @@ class TestUobei(unittest.TestCase):
             S.uobei_product(203, "テスト終了済み", start="2026-09-01", end="2026-09-30"),
             S.uobei_product(204, "テスト長期フェア", start="2026-11-24", end="2028-01-12"),
             S.uobei_product(205, "テスト販売前", start="2026-12-20", end="2027-01-11"),
-            S.uobei_product(206, "テスト定番にぎり", cat="握り"),
+            S.uobei_product(206, "テスト定番にぎり", cat="握り", start="2020-01-01", end="2028-01-12"),
             S.uobei_product(207, "テスト他ブランド", brand=False),
         ]
 
@@ -494,7 +515,12 @@ class TestUobei(unittest.TestCase):
         with TempData():
             _, st = run_chain(crawl.crawl_uobei, uobei_site(self.products()), "2026-12-03")
             self.assertEqual(sorted(p["product_id"] for p in crawl.load_chain_products("uobei")),
-                             ["201", "202", "204"])
+                             ["201", "202", "204", "206"])
+            r = prod("uobei", "206")  # フェアでない品は定番(2026-12-20から)
+            self.assertEqual((r["limited_kind"], r["category"]), ("定番", "握り"))
+            self.assertIsNone(r.get("launch_date"))
+            self.assertIsNone(r.get("planned_end_text"))
+            self.assertIsNone(prod("uobei", "207"))  # 他ブランドは記録しない
             p = prod("uobei", "201")
             self.assertEqual(p["launch_date"], "2026-11-24")
             self.assertEqual(p["launch_date_source"], "official_json")

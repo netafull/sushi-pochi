@@ -141,7 +141,10 @@ class TestHama(unittest.TestCase):
         r = P.parse_hamazushi_menu(self.page())
         self.assertEqual([i["name"] for i in r["limited"]],
                          ["テスト大とろ", "広島県産牡蠣のカキフライつつみ（タルタルソース）", "アカイカ 柚子おろし盛り", "期間表記つき"])
-        self.assertNotIn("定番ネタ", json.dumps(r, ensure_ascii=False))
+        self.assertNotIn("定番ネタ", json.dumps(r["limited"], ensure_ascii=False))
+        # 定番(2026-12-20から)はセクションごとに別に返す
+        self.assertEqual([(s["category"], [i["name"] for i in s["items"]]) for s in r["regular"]],
+                         [("にぎり", ["定番ネタ"])])
         self.assertNotIn("コメントの中の旧商品", json.dumps(r, ensure_ascii=False))
 
     def test_regional_items_are_parsed_but_kept_apart(self):

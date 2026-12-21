@@ -45,6 +45,16 @@ def sushiro_page(items: list[str], title: str = "テスト店のメニュー | �
     return f"<html><head><title>{title}</title></head><body>{body}<hr>{body}</body></html>"
 
 
+def sushiro_tabbed_page(tabs: list[tuple[str, list[str]]],
+                        title: str = "テスト店のメニュー | スシローのメニュー | 株式会社テスト") -> str:
+    """カテゴリのタブ(category-tab__item)と、タブごとのスライド(swiper-slide)のあるページ(定番の読み取り用)。"""
+    bar = "".join(f'<div class="swiper-slide category-tab__item category-tab__item__{i} ">{name}</div>'
+                  for i, (name, _) in enumerate(tabs))
+    slides = "".join(f'<div class="swiper-slide">{"".join(items)}</div>' for _, items in tabs)
+    return (f"<html><head><title>{title}</title></head><body><div class=\"tabs\">{bar}</div>"
+            f"<div class=\"swiper-container\"><div class=\"swiper-wrapper\">{slides}</div></div></body></html>")
+
+
 def sushiro_news_page(entries: list[tuple[str, str, str, str]]) -> str:
     """entries = [(日付 2026.10.28, ラベル, 見出し, href)]"""
     out = []
