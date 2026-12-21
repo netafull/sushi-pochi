@@ -47,7 +47,7 @@ class TestConfig(unittest.TestCase):
                 g("hamazushi", "https://a/3")
 
     def test_site_titles(self):
-        self.assertEqual(crawl.CONFIG["top_title"], "回転寿司ポチ｜期間限定ネタのカロリー・価格アーカイブ")
+        self.assertEqual(crawl.CONFIG["top_title"], "回転寿司ポチ｜期間限定ネタと定番のカロリー・価格アーカイブ")
         self.assertEqual(crawl.CONFIG["site_title"], "回転寿司ポチ")
 
     def test_site_identity_and_related_sites(self):
