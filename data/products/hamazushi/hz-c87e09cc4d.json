@@ -22,9 +22,9 @@
  "nutrition_source": {
   "url": "https://images.zensho.co.jp/materials/hama-sushi/allergen/allergen.pdf",
   "label": "はま寿司 アレルゲン一覧表・店内（公式PDF）",
-  "version": "2026-12-15",
-  "version_text": "2026年12月15日更新",
-  "fetched_at": "2026-12-15T07:10:43+09:00"
+  "version": "2026-12-22",
+  "version_text": "2026年12月22日更新",
+  "fetched_at": "2026-12-22T07:10:47+09:00"
  },
  "allergens": {
   "contains": [
@@ -55,9 +55,9 @@
  "allergen_source": {
   "url": "https://images.zensho.co.jp/materials/hama-sushi/allergen/allergen.pdf",
   "label": "はま寿司 アレルゲン一覧表・店内（公式PDF）",
-  "version": "2026-12-15",
-  "version_text": "2026年12月15日更新",
-  "fetched_at": "2026-12-15T07:10:43+09:00"
+  "version": "2026-12-22",
+  "version_text": "2026年12月22日更新",
+  "fetched_at": "2026-12-22T07:10:47+09:00"
  },
  "allergen_note": null,
  "limited_kind": "期間限定",
