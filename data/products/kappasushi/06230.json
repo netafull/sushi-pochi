@@ -1,0 +1,66 @@
+{
+ "chain": "kappasushi",
+ "product_id": "06230",
+ "name": "鉄火小丼",
+ "category": "サイドメニュー",
+ "price": 759,
+ "price_max": null,
+ "price_note": "店内の税込価格。持ち帰りは税率が異なるため価格が異なります",
+ "price_variants": [
+  {
+   "label": "店内",
+   "price": 759
+  },
+  {
+   "label": "持ち帰り",
+   "price": 745
+  }
+ ],
+ "launch_date": null,
+ "launch_date_source": null,
+ "news_title": null,
+ "news_url": null,
+ "news_date": null,
+ "listed_at": null,
+ "planned_end_text": null,
+ "nutrition": {
+  "kcal": 256.0
+ },
+ "nutrition_variants": null,
+ "nutrition_note": "公式サイトで公表されているのはカロリー(kcal)のみです",
+ "nutrition_source": {
+  "label": "かっぱ寿司 メニュー",
+  "url": "https://www.kappasushi.jp/menu2"
+ },
+ "allergens": {
+  "contains": [],
+  "partial": [],
+  "partial_meaning": null
+ },
+ "allergen_source": {
+  "url": "https://www.kappasushi.jp/master_data/pdf/info_allergen.pdf",
+  "label": "かっぱ寿司 メニュー別アレルゲン情報（公式PDF）",
+  "version": "2026-12-07",
+  "version_text": "2026年12月7日確認",
+  "fetched_at": "2026-12-24T07:11:01+09:00"
+ },
+ "allergen_note": null,
+ "limited_kind": "定番",
+ "stores_note": null,
+ "official_url": "https://www.kappasushi.jp/menu2",
+ "first_seen_at": "2026-12-24T07:10:57+09:00",
+ "last_seen_at": "2026-12-24",
+ "status": "on_sale",
+ "ended_observed_at": null,
+ "missed_runs": 0,
+ "price_history": [
+  {
+   "date": "2026-12-24",
+   "price": 759
+  }
+ ],
+ "launch_search_runs": 0,
+ "source_list": [
+  "kappasushi.jp/master_data/json/menulist.json"
+ ]
+}
