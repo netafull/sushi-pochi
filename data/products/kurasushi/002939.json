@@ -15,7 +15,7 @@
  "listed_at": null,
  "planned_end_text": null,
  "nutrition": {
-  "kcal": 138.0
+  "kcal": 176.0
  },
  "nutrition_variants": null,
  "nutrition_note": "公式サイトで公表されているのはカロリー(kcal)のみです",
@@ -43,7 +43,7 @@
  "stores_note": "お持ち帰り不可",
  "official_url": "https://www.kurasushi.co.jp/menu/",
  "first_seen_at": "2026-11-03T19:30:58+09:00",
- "last_seen_at": "2026-12-24",
+ "last_seen_at": "2026-12-25",
  "status": "on_sale",
  "ended_observed_at": null,
  "missed_runs": 0,
@@ -61,5 +61,13 @@
  "limited_by": "image",
  "source_list": [
   "kurasushi.co.jp/menu/"
- ]
+ ],
+ "nutrition_changes": [
+  {
+   "date": "2026-12-25",
+   "from_kcal": 138.0,
+   "to_kcal": 176.0
+  }
+ ],
+ "nutrition_label": null
 }

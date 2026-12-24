@@ -1,0 +1,51 @@
+{
+ "chain": "uobei",
+ "product_id": "3862",
+ "name": "いか",
+ "category": "握り",
+ "price": 110,
+ "price_max": null,
+ "price_note": "通常店舗の税込価格です。店舗タイプ（都心型・超都心型）により価格が異なります",
+ "price_variants": null,
+ "launch_date": null,
+ "launch_date_source": null,
+ "news_title": null,
+ "news_url": null,
+ "news_date": null,
+ "listed_at": null,
+ "planned_end_text": null,
+ "nutrition": {
+  "kcal": 72.0
+ },
+ "nutrition_variants": null,
+ "nutrition_note": "公式サイトで公表されているのはカロリー(kcal)のみです",
+ "nutrition_source": {
+  "label": "魚べい メニュー",
+  "url": "https://www.uobei.info/menu/"
+ },
+ "allergens": null,
+ "allergen_source": {
+  "label": "魚べい カロリー・アレルゲン・原産地一覧表・フェア（公式PDF）",
+  "url": "https://www.genki-gdc.co.jp/sustainability/safety/"
+ },
+ "allergen_note": null,
+ "limited_kind": "定番",
+ "stores_note": null,
+ "official_url": "https://www.uobei.info/menu/",
+ "first_seen_at": "2026-12-25T07:11:13+09:00",
+ "last_seen_at": "2026-12-25",
+ "status": "on_sale",
+ "ended_observed_at": null,
+ "missed_runs": 0,
+ "price_history": [
+  {
+   "date": "2026-12-25",
+   "price": 110
+  }
+ ],
+ "launch_search_runs": 0,
+ "source_list": [
+  "uobei.info/menu/"
+ ],
+ "pdf_tried": "2026-12-18"
+}
