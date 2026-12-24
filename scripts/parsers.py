@@ -679,7 +679,8 @@ def parse_uobei_menu(menu_text: str) -> dict:
     フェアの判定は2条件: カテゴリ(contents_type_nm)が「フェア商品」、または備考(note)に
     「【フェア商品】」と明記されている(通常カテゴリのままフェア扱いの品が混ざるため)。
     終了済み・販売前の品も含めて返す(終わったかどうかは呼び出し側が start_date / end_date で決める)。
-    regular は定番(2026-12-20から): 魚べいのフェアでない品(カテゴリ名が空・UOBEI_REGULAR_SKIP_WORDS を含むものは除く)。
+    regular は定番(2026-12-20から): 魚べいのフェアでない品(カテゴリ名が空・UOBEI_REGULAR_SKIP_WORDS を含むもの、
+    名前に「ランチ」「平日限定」を含むものは除く)。
     品目の形は同じで、category はカテゴリ名。
     品目: {"id","name","price","price_city","price_super","kcal","start_date","end_date",
            "category","takeout_ng","stores_note"}
@@ -705,6 +706,8 @@ def parse_uobei_menu(menu_text: str) -> dict:
         name = clean_text(p.get("subject"))
         if not name:
             continue
+        if not fair and ("ランチ" in name or "平日限定" in name):
+            continue  # 平日ランチの品は通常カテゴリ(サイドメニュー)に並ぶので、名前で除く(くら寿司と同じ考え方)
         cal = to_float(p.get("calorie"))
         bits = []
         if "一部店舗では販売しておりません" in note:

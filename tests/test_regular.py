@@ -179,6 +179,27 @@ class TestParsers(unittest.TestCase):
         r = P.parse_kappa(menu, cats)
         self.assertEqual([(i["code"], i["category"]) for i in r["regular"]], [("2", "定番にぎり")])
 
+    def test_uobei_near_end_date_is_still_regular(self):
+        # 魚べいは通常の品にも全部、メニュー改定までの終了日が入っている(2026-12-24確認)
+        def item(end):
+            return S.uobei_product(100, "テストまぐろ", cat="握り", start="2026-04-01", end=end)
+        with TempData():
+            _, st = run_chain(crawl.crawl_uobei, uobei_site([fair(1), item("2027-03-31")]), "2026-12-24")
+            self.assertEqual(st["uobei"]["regular_created"], 1)
+            p = prod("uobei", "100")
+            self.assertEqual((p["limited_kind"], p["status"]), ("定番", "on_sale"))
+            self.assertIsNone(p.get("planned_end_text"))
+            # 終了日が延びれば販売中のまま、延びなければ終了日を過ぎた回に終わる
+            run_chain(crawl.crawl_uobei, uobei_site([fair(1), item("2027-09-30")]), "2027-04-01")
+            self.assertEqual(prod("uobei", "100")["status"], "on_sale")
+            run_chain(crawl.crawl_uobei, uobei_site([fair(1), item("2027-09-30")]), "2027-10-01")
+            self.assertEqual(prod("uobei", "100")["status"], "ended")
+
+    def test_uobei_skips_lunch_by_name(self):
+        r = P.parse_uobei_menu(S.uobei_menu_json([reg(1, "ランチ醤油ラーメン", cat="サイドメニュー"), reg(2),
+                                                   reg(3, "平日限定 味玉ラーメン", cat="サイドメニュー")]))
+        self.assertEqual([x["id"] for x in r["regular"]], ["2"])
+
     def test_uobei_skips_takeout_categories(self):
         r = P.parse_uobei_menu(S.uobei_menu_json([reg(1), reg(2, cat="お持ち帰り商品"), reg(3, cat="")]))
         self.assertEqual([i["id"] for i in r["regular"]], ["1"])
