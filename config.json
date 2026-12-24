@@ -275,6 +275,11 @@
    "name": "ガチャポチ",
    "desc": "ガチャの新作",
    "url": "https://gacha.netaful.jp/"
+  },
+  {
+   "name": "展覧会ポチ",
+   "desc": "展覧会の会期",
+   "url": "https://tenrankai.netaful.jp/"
   }
  ],
  "related_keywords": [
