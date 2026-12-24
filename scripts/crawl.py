@@ -1439,7 +1439,10 @@ def crawl_uobei(getter, pending: dict, stats: dict, today: str | None = None) ->
                              "close_planned": None if (not end or end > far) else end}
     st["menu_total"] = data["n_products"]
     st["fair_total"] = len(data["items"])
-    # 定番(2026-12-20から): 魚べいのフェアでない品。終了日・開始日の扱いはフェアと同じ。開始日・終了予定は付けない
+    # 定番(2026-12-20から): 魚べいのフェアでない品。終了日・開始日の扱いはフェアと同じ。開始日・終了予定は付けない。
+    # かっぱ寿司と違い、終了日が近くても季節の品とはみなさない: 魚べいは通常の品にも全部、メニュー改定までの終了日
+    # (2026-12-24時点で 2027-03-01 か 2027-03-31)が入っていて、近い終了日で外すと定番が1件も残らない。
+    # フェアかどうかはカテゴリと備考で分かる
     regulars = []
     for it in data["regular"]:
         end = it["end_date"]
@@ -1447,10 +1450,6 @@ def crawl_uobei(getter, pending: dict, stats: dict, today: str | None = None) ->
             expired.setdefault(it["id"], end)
             continue
         if it["start_date"] and it["start_date"] > today:
-            continue
-        if end and end <= far and not _recorded_regular(chain, it["id"]):
-            # 終了日が1年以内の品は季節の品とみなし、定番にしない(かっぱ寿司と同じ考え方)
-            st["regular_seasonal_skipped"] = st.get("regular_seasonal_skipped", 0) + 1
             continue
         regulars.append({**it, "pid": it["id"], "price_max": None, "official_url": UOBEI_OFFICIAL_MENU,
                          "close_planned": None, "regular": True})
@@ -1691,7 +1690,7 @@ def main(argv: list[str] | None = None) -> int:
             f"{chain}: 一覧等{s.get('list_requests', 0)}件 / 詳細{s.get('detail_requests', 0)}件 "
             f"(リクエスト計{getter.counts.get(chain, 0)}) / 記録対象として一覧に居た{s.get('limited_seen', 0)}件 "
             f"/ 新規{s.get('new_products', 0)}件 / 定番 一覧{s.get('regular_seen', 0)}件・新規{s.get('regular_created', 0)}件"
-            f"・翌日以降{s.get('regular_deferred', 0)}件 / 終了観測{s.get('ended', 0)}件 / 失敗{s.get('failed', 0)}件 "
+            f"・翌日以降{s.get('regular_deferred', 0)}件・季節の品として除外{s.get('regular_seasonal_skipped', 0)}件 / 終了観測{s.get('ended', 0)}件 / 失敗{s.get('failed', 0)}件 "
             f"/ 一覧取得={'全部成功' if s.get('list_ok') else '一部失敗'} "
             f"/ ブロック={'あり' if s.get('blocked') else 'なし'}"
             + (f" / 例外={s['error']}" if s.get("error") else "")
