@@ -270,6 +270,11 @@
    "name": "100均ポチ",
    "desc": "ダイソーの新商品",
    "url": "https://100kin.netaful.jp/"
+  },
+  {
+   "name": "ガチャポチ",
+   "desc": "ガチャの新作",
+   "url": "https://gacha.netaful.jp/"
   }
  ],
  "related_keywords": [
