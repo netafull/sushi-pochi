@@ -59,7 +59,7 @@
  "last_seen_at": "2026-12-25",
  "status": "on_sale",
  "ended_observed_at": null,
- "missed_runs": 0,
+ "missed_runs": 1,
  "price_history": [
   {
    "date": "2026-12-15",
@@ -77,5 +77,6 @@
  "source_list": [
   "akindo-sushiro.co.jp/menu/menu_detail/?s_id=434"
  ],
- "pdf_tried": "2026-12-03"
+ "pdf_tried": "2026-12-03",
+ "last_miss_date": "2026-12-26"
 }

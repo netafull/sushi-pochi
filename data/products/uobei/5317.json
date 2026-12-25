@@ -69,8 +69,8 @@
  "official_url": "https://www.uobei.info/menu/",
  "first_seen_at": "2026-12-11T07:10:52+09:00",
  "last_seen_at": "2026-12-25",
- "status": "on_sale",
- "ended_observed_at": null,
+ "status": "ended",
+ "ended_observed_at": "2026-12-25",
  "missed_runs": 0,
  "price_history": [
   {
@@ -87,5 +87,7 @@
  },
  "source_list": [
   "uobei.info/menu/"
- ]
+ ],
+ "ended_basis": "official_close_date",
+ "last_miss_date": null
 }
