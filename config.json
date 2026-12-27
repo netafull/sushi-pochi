@@ -280,6 +280,11 @@
    "name": "展覧会ポチ",
    "desc": "展覧会の会期",
    "url": "https://tenrankai.netaful.jp/"
+  },
+  {
+   "name": "SA・PAポチ",
+   "desc": "高速道路の駐車場と設備",
+   "url": "https://sapa.netaful.jp/"
   }
  ],
  "related_keywords": [
