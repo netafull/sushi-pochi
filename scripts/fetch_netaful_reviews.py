@@ -91,6 +91,19 @@ def http_get(url: str) -> tuple[bytes, dict]:
         return res.read(), dict(res.getheaders())
 
 
+# 何がJSON以外を返したかの手がかりになるヘッダーだけを残す(Cookieなどは残さない)
+CLUE_HEADERS = ("server", "cf-mitigated", "cf-cache-status", "x-turbo-charged-by", "x-powered-by", "retry-after")
+
+
+def describe_non_json(body: bytes, headers: dict) -> str:
+    """JSONでない応答の <title> と、手がかりになるヘッダーを1行にする。"""
+    m = re.search(r"<title[^>]*>(.*?)</title>", body.decode("utf-8", "replace"), re.S | re.I)
+    title = " ".join(m.group(1).split())[:80] if m else "なし"
+    low = {k.lower(): v for k, v in headers.items()}
+    clues = ", ".join(f"{k}={low[k][:60]}" for k in CLUE_HEADERS if low.get(k))
+    return f"title: {title!r}, ヘッダー: {clues or 'なし'}"
+
+
 def fetch_tag_page(tag_id, page: int, per_page: int, search: str | None = None) -> tuple[list[dict], int]:
     """tag_id の記事、または search 指定時は全文検索の結果を返す。"""
     if search:
@@ -111,12 +124,15 @@ def fetch_tag_page(tag_id, page: int, per_page: int, search: str | None = None) 
         ctype = headers.get("Content-Type") or headers.get("content-type") or "?"
         head = body[:120].decode("utf-8", "replace").replace("\n", " ")
         raise json.JSONDecodeError(
-            f"{e.msg} [{len(body)}バイト, {ctype}, 先頭: {head!r}]", e.doc, e.pos
+            f"{e.msg} [{len(body)}バイト, {ctype}, {describe_non_json(body, headers)}, 先頭: {head!r}]", e.doc, e.pos
         ) from e
     return posts, total_pages
 
 
 RETRY_WAITS = (30, 90)  # 失敗時に待つ秒数。最大3回試す
+# JSONでない応答が3回続いたページがあれば True。その回の残りのページは待たずに1回だけ試す
+# (2026-12-30、全ページで3回ずつ待ち、更新が約4分から18分に延びた)。取れたら False に戻す
+_blocked = False
 
 
 def fetch_tag_page_with_retry(tag_id, page: int, per_page: int,
@@ -124,13 +140,20 @@ def fetch_tag_page_with_retry(tag_id, page: int, per_page: int,
     """毎朝7時台(日本時間)の実行でだけ、ネタフル側が空・非JSONの応答を返す日が
     あった(2026-10-03, 10-04。同日の昼に再実行すると成功)。サーバーが一時的に
     重いと見て、待って再試行する。"""
-    for wait in RETRY_WAITS:
+    global _blocked
+    for wait in () if _blocked else RETRY_WAITS:
         try:
             return fetch_tag_page(tag_id, page, per_page, search)
         except (json.JSONDecodeError, urllib.error.URLError, TimeoutError, OSError) as e:
             print(f"[retry] tag={tag_id} page={page}: {e} → {wait}秒後に再試行", file=sys.stderr)
             time.sleep(wait)
-    return fetch_tag_page(tag_id, page, per_page, search)
+    try:
+        result = fetch_tag_page(tag_id, page, per_page, search)
+    except json.JSONDecodeError:
+        _blocked = True
+        raise
+    _blocked = False
+    return result
 
 
 def extract_thumb(post: dict) -> dict | None:
