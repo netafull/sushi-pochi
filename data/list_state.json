@@ -1,22 +1,22 @@
 {
  "hamazushi": {
-  "checked_at": "2026-12-30",
+  "checked_at": "2026-12-31",
   "count": 31
  },
  "kappasushi": {
-  "checked_at": "2026-12-30",
+  "checked_at": "2026-12-31",
   "count": 23
  },
  "kurasushi": {
-  "checked_at": "2026-12-30",
-  "count": 54
+  "checked_at": "2026-12-31",
+  "count": 53
  },
  "sushiro": {
-  "checked_at": "2026-12-30",
+  "checked_at": "2026-12-31",
   "count": 11
  },
  "uobei": {
-  "checked_at": "2026-12-30",
+  "checked_at": "2026-12-31",
   "count": 47
  }
 }

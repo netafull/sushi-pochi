@@ -1,6 +1,12 @@
 {
  "hamazushi": {},
- "kappasushi": {},
+ "kappasushi": {
+  "pdf:allergen": {
+   "checked_at": "2026-12-31T07:10:43+09:00",
+   "reason": "blocked: PDFではない応答(チャレンジページの疑い): https://www.kappasushi.jp/master_data/pdf/info_allergen.pdf",
+   "url": "https://www.kappasushi.jp/master_data/pdf/info_allergen.pdf"
+  }
+ },
  "kurasushi": {
   "pdf:allergen": {
    "checked_at": "2026-12-25T07:10:38+09:00",

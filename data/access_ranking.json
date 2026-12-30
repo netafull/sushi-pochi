@@ -1,10 +1,10 @@
 {
   "version": 1,
   "site": "sushi",
-  "generated_at": "2026-12-30T07:11:47+09:00",
+  "generated_at": "2026-12-31T07:11:21+09:00",
   "period": {
-    "start": "2026-12-23",
-    "end": "2026-12-29"
+    "start": "2026-12-24",
+    "end": "2026-12-30"
   },
   "items": [
     {
@@ -29,63 +29,63 @@
     },
     {
       "rank": 6,
-      "path": "/items/hamazushi-hz-8ae950ac32.html"
-    },
-    {
-      "rank": 7,
       "path": "/items/sushiro-5467.html"
     },
     {
-      "rank": 8,
-      "path": "/items/uobei-5315.html"
-    },
-    {
-      "rank": 9,
-      "path": "/items/kurasushi-009123.html"
-    },
-    {
-      "rank": 10,
-      "path": "/items/kurasushi-009310.html"
-    },
-    {
-      "rank": 11,
+      "rank": 7,
       "path": "/items/sushiro-5468.html"
     },
     {
+      "rank": 8,
+      "path": "/items/hamazushi-hz-8ae950ac32.html"
+    },
+    {
+      "rank": 9,
+      "path": "/items/hamazushi-hz-8e27e4a7a4.html"
+    },
+    {
+      "rank": 10,
+      "path": "/items/uobei-5315.html"
+    },
+    {
+      "rank": 11,
+      "path": "/items/kurasushi-009123.html"
+    },
+    {
       "rank": 12,
-      "path": "/items/sushiro-5442.html"
+      "path": "/items/kurasushi-009310.html"
     },
     {
       "rank": 13,
-      "path": "/items/sushiro-5461.html"
+      "path": "/items/sushiro-5442.html"
     },
     {
       "rank": 14,
-      "path": "/items/hamazushi-hz-6dd03647d0.html"
+      "path": "/items/sushiro-5461.html"
     },
     {
       "rank": 15,
-      "path": "/items/uobei-5294.html"
+      "path": "/items/hamazushi-hz-6dd03647d0.html"
     },
     {
       "rank": 16,
-      "path": "/items/uobei-5307.html"
-    },
-    {
-      "rank": 17,
-      "path": "/items/hamazushi-hz-2a2015acb8.html"
-    },
-    {
-      "rank": 18,
-      "path": "/items/hamazushi-hz-5f95709c85.html"
-    },
-    {
-      "rank": 19,
       "path": "/items/kurasushi-009238.html"
     },
     {
-      "rank": 20,
+      "rank": 17,
+      "path": "/items/sushiro-5396.html"
+    },
+    {
+      "rank": 18,
       "path": "/items/sushiro-5433.html"
+    },
+    {
+      "rank": 19,
+      "path": "/items/sushiro-5450.html"
+    },
+    {
+      "rank": 20,
+      "path": "/items/sushiro-5462.html"
     }
   ]
 }
