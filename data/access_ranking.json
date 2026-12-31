@@ -1,10 +1,10 @@
 {
   "version": 1,
   "site": "sushi",
-  "generated_at": "2026-12-31T07:11:21+09:00",
+  "generated_at": "2027-01-01T07:11:35+09:00",
   "period": {
-    "start": "2026-12-24",
-    "end": "2026-12-30"
+    "start": "2026-12-25",
+    "end": "2026-12-31"
   },
   "items": [
     {
@@ -25,11 +25,11 @@
     },
     {
       "rank": 5,
-      "path": "/items/hamazushi-hz-1e39d2c3d2.html"
+      "path": "/items/sushiro-5467.html"
     },
     {
       "rank": 6,
-      "path": "/items/sushiro-5467.html"
+      "path": "/items/hamazushi-hz-1e39d2c3d2.html"
     },
     {
       "rank": 7,
@@ -37,23 +37,23 @@
     },
     {
       "rank": 8,
-      "path": "/items/hamazushi-hz-8ae950ac32.html"
-    },
-    {
-      "rank": 9,
-      "path": "/items/hamazushi-hz-8e27e4a7a4.html"
-    },
-    {
-      "rank": 10,
       "path": "/items/uobei-5315.html"
     },
     {
+      "rank": 9,
+      "path": "/items/kurasushi-009310.html"
+    },
+    {
+      "rank": 10,
+      "path": "/items/hamazushi-hz-8ae950ac32.html"
+    },
+    {
       "rank": 11,
-      "path": "/items/kurasushi-009123.html"
+      "path": "/items/hamazushi-hz-8e27e4a7a4.html"
     },
     {
       "rank": 12,
-      "path": "/items/kurasushi-009310.html"
+      "path": "/items/sushiro-5466.html"
     },
     {
       "rank": 13,
@@ -65,27 +65,27 @@
     },
     {
       "rank": 15,
-      "path": "/items/hamazushi-hz-6dd03647d0.html"
+      "path": "/items/sushiro-5462.html"
     },
     {
       "rank": 16,
-      "path": "/items/kurasushi-009238.html"
+      "path": "/items/hamazushi-hz-6dd03647d0.html"
     },
     {
       "rank": 17,
-      "path": "/items/sushiro-5396.html"
+      "path": "/items/kurasushi-009123.html"
     },
     {
       "rank": 18,
-      "path": "/items/sushiro-5433.html"
+      "path": "/items/kurasushi-009238.html"
     },
     {
       "rank": 19,
-      "path": "/items/sushiro-5450.html"
+      "path": "/items/sushiro-5396.html"
     },
     {
       "rank": 20,
-      "path": "/items/sushiro-5462.html"
+      "path": "/items/sushiro-5450.html"
     }
   ]
 }
