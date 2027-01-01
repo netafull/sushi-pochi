@@ -1,10 +1,10 @@
 {
   "version": 1,
   "site": "sushi",
-  "generated_at": "2027-01-01T07:11:35+09:00",
+  "generated_at": "2027-01-02T07:11:18+09:00",
   "period": {
-    "start": "2026-12-25",
-    "end": "2026-12-31"
+    "start": "2026-12-26",
+    "end": "2027-01-01"
   },
   "items": [
     {
@@ -29,11 +29,11 @@
     },
     {
       "rank": 6,
-      "path": "/items/hamazushi-hz-1e39d2c3d2.html"
+      "path": "/items/sushiro-5468.html"
     },
     {
       "rank": 7,
-      "path": "/items/sushiro-5468.html"
+      "path": "/items/hamazushi-hz-1e39d2c3d2.html"
     },
     {
       "rank": 8,
@@ -41,43 +41,43 @@
     },
     {
       "rank": 9,
-      "path": "/items/kurasushi-009310.html"
-    },
-    {
-      "rank": 10,
-      "path": "/items/hamazushi-hz-8ae950ac32.html"
-    },
-    {
-      "rank": 11,
       "path": "/items/hamazushi-hz-8e27e4a7a4.html"
     },
     {
-      "rank": 12,
+      "rank": 10,
       "path": "/items/sushiro-5466.html"
     },
     {
-      "rank": 13,
-      "path": "/items/sushiro-5442.html"
+      "rank": 11,
+      "path": "/items/hamazushi-hz-8ae950ac32.html"
     },
     {
-      "rank": 14,
-      "path": "/items/sushiro-5461.html"
-    },
-    {
-      "rank": 15,
-      "path": "/items/sushiro-5462.html"
-    },
-    {
-      "rank": 16,
-      "path": "/items/hamazushi-hz-6dd03647d0.html"
-    },
-    {
-      "rank": 17,
+      "rank": 12,
       "path": "/items/kurasushi-009123.html"
     },
     {
+      "rank": 13,
+      "path": "/items/kurasushi-009310.html"
+    },
+    {
+      "rank": 14,
+      "path": "/items/sushiro-5442.html"
+    },
+    {
+      "rank": 15,
+      "path": "/items/sushiro-5461.html"
+    },
+    {
+      "rank": 16,
+      "path": "/items/kurasushi-009298.html"
+    },
+    {
+      "rank": 17,
+      "path": "/items/sushiro-5462.html"
+    },
+    {
       "rank": 18,
-      "path": "/items/kurasushi-009238.html"
+      "path": "/items/hamazushi-hz-6dd03647d0.html"
     },
     {
       "rank": 19,
